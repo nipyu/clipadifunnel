@@ -97,7 +97,10 @@ export function getEffectiveAdminPasscode(config: FunnelConfig): string {
 
 export function isAdminUnlockedInSession(): boolean {
   try {
-    return window.sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+    return (
+      window.sessionStorage.getItem(ADMIN_SESSION_KEY) === '1' &&
+      Boolean(window.sessionStorage.getItem(ADMIN_PASSCODE_KEY))
+    );
   } catch {
     return false;
   }

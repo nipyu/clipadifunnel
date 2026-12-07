@@ -185,7 +185,7 @@ export function AdminView({
   const handleSaveGlobally = async () => {
     setIsSaving(true);
     setStatusMessage(null);
-    const activePasscode = getSessionAdminPasscode(draft);
+    const activePasscode = getSessionAdminPasscode(config);
 
     try {
       const result = await pushRemoteConfig(
@@ -193,6 +193,9 @@ export function AdminView({
         draft,
         activePasscode
       );
+      if (result.savedGlobally && draft.admin.defaultPasscode.trim()) {
+        setAdminSessionUnlocked(true, draft.admin.defaultPasscode.trim());
+      }
       onSaveConfig(draft, result.savedGlobally);
       setIsDirty(false);
       setStatusMessage({
