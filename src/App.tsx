@@ -8,14 +8,17 @@ import { ModuleView } from './components/ModuleView';
 import { StickyProgressBar } from './components/StickyProgressBar';
 import type { FunnelConfig } from './types/funnel';
 import {
+  clearFunnelProgress,
   clearLocalConfig,
   fetchRemoteConfig,
   getEffectiveApiEndpoint,
+  loadFunnelProgress,
   loadLocalConfig,
+  saveFunnelProgress,
   saveLocalConfig,
+  type PersistedFunnelStep,
 } from './utils/configPersistence';
 
-type FunnelStep = 'landing' | 'module' | 'complete';
 type RouteMode = 'funnel' | 'admin';
 
 function readRouteFromPath(): RouteMode {
@@ -26,6 +29,9 @@ export function App() {
   const [{ config: initialConfig, hasLocalOverride: initialOverride }] = useState(() =>
     loadLocalConfig()
   );
+  const [initialProgress] = useState(() =>
+    loadFunnelProgress(initialConfig.modules)
+  );
 
   const [config, setConfig] = useState<FunnelConfig>(initialConfig);
   const [hasLocalOverride, setHasLocalOverride] = useState<boolean>(initialOverride);
@@ -34,11 +40,39 @@ export function App() {
   >('checking');
   const [route, setRoute] = useState<RouteMode>(() => readRouteFromPath());
 
-  // User funnel progression state
-  const [step, setStep] = useState<FunnelStep>('landing');
-  const [hasFinishedOpeningVideo, setHasFinishedOpeningVideo] = useState(false);
-  const [currentModuleIndex, setCurrentModuleIndex] = useState(0);
-  const [completedModuleIds, setCompletedModuleIds] = useState<string[]>([]);
+  // Persisted user funnel progression state (survives page refresh)
+  const [step, setStep] = useState<PersistedFunnelStep>(initialProgress.step);
+  const [hasFinishedOpeningVideo, setHasFinishedOpeningVideo] = useState<boolean>(
+    initialProgress.hasFinishedOpeningVideo
+  );
+  const [currentModuleIndex, setCurrentModuleIndex] = useState<number>(
+    initialProgress.currentModuleIndex
+  );
+  const [completedModuleIds, setCompletedModuleIds] = useState<string[]>(
+    initialProgress.completedModuleIds
+  );
+  const [hasCompletedFunnel, setHasCompletedFunnel] = useState<boolean>(
+    initialProgress.hasCompletedFunnel
+  );
+
+  // Sync user progress to localStorage whenever it changes
+  useEffect(() => {
+    saveFunnelProgress({
+      step,
+      hasFinishedOpeningVideo,
+      currentModuleIndex,
+      currentModuleId: config.modules[currentModuleIndex]?.id ?? null,
+      completedModuleIds,
+      hasCompletedFunnel,
+    });
+  }, [
+    step,
+    hasFinishedOpeningVideo,
+    currentModuleIndex,
+    completedModuleIds,
+    hasCompletedFunnel,
+    config.modules,
+  ]);
 
   // Sync browser back/forward navigation
   useEffect(() => {
@@ -67,9 +101,17 @@ export function App() {
         }
         setGlobalSyncStatus(result.kvBound ? 'kv_ready' : 'kv_unbound');
         if (result.config) {
-          setConfig(result.config);
-          saveLocalConfig(result.config);
+          const remoteConfig = result.config;
+          setConfig(remoteConfig);
+          saveLocalConfig(remoteConfig);
           setHasLocalOverride(false);
+
+          // Reconcile current module index if modules changed remotely
+          const synced = loadFunnelProgress(remoteConfig.modules);
+          setCurrentModuleIndex(synced.currentModuleIndex);
+          if (remoteConfig.modules.length === 0 && synced.step === 'module') {
+            setStep('landing');
+          }
         }
       })
       .catch(() => {
@@ -140,6 +182,7 @@ export function App() {
       setCurrentModuleIndex((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
+      setHasCompletedFunnel(true);
       setStep('complete');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -152,9 +195,18 @@ export function App() {
     }
   };
 
-  const handleRestartFunnel = () => {
+  const handleBackToLanding = () => {
     setStep('landing');
-    setCurrentModuleIndex(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleRestartFunnel = () => {
+    const reset = clearFunnelProgress();
+    setStep(reset.step);
+    setHasFinishedOpeningVideo(reset.hasFinishedOpeningVideo);
+    setCurrentModuleIndex(reset.currentModuleIndex);
+    setCompletedModuleIds(reset.completedModuleIds);
+    setHasCompletedFunnel(reset.hasCompletedFunnel);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -180,7 +232,7 @@ export function App() {
           currentModuleNumber={currentModuleIndex + 1}
           totalModules={config.modules.length}
           completedCount={completedCountInCurrentModules}
-          onExitToStart={handleRestartFunnel}
+          onExitToStart={handleBackToLanding}
         />
       ) : (
         <BrandHeader
@@ -189,7 +241,7 @@ export function App() {
             if (route === 'admin') {
               navigateTo('funnel');
             } else {
-              handleRestartFunnel();
+              handleBackToLanding();
             }
           }}
           rightSlot={
@@ -222,8 +274,13 @@ export function App() {
             landing={config.landing}
             moduleCount={config.modules.length}
             hasFinishedVideo={hasFinishedOpeningVideo}
+            hasCompletedFunnel={hasCompletedFunnel}
             onVideoEnded={() => setHasFinishedOpeningVideo(true)}
             onStart={handleStartModules}
+            onJumpToFinal={() => {
+              setStep('complete');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         ) : step === 'module' && activeModule ? (
           <ModuleView

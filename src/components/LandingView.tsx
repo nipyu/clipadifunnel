@@ -6,8 +6,10 @@ interface LandingViewProps {
   landing: LandingConfig;
   moduleCount: number;
   hasFinishedVideo: boolean;
+  hasCompletedFunnel?: boolean;
   onVideoEnded: () => void;
   onStart: () => void;
+  onJumpToFinal?: () => void;
 }
 
 const CREATOR_BADGES = [
@@ -21,8 +23,10 @@ export function LandingView({
   landing,
   moduleCount,
   hasFinishedVideo,
+  hasCompletedFunnel = false,
   onVideoEnded,
   onStart,
+  onJumpToFinal,
 }: LandingViewProps) {
   const canStart = hasFinishedVideo && moduleCount > 0;
 
@@ -106,6 +110,17 @@ export function LandingView({
               ? `Opening video complete — click ${landing.startButtonLabel || 'Start Now'} to begin.`
               : 'Finish watching the introduction video above to unlock your modules.'}
         </p>
+
+        {hasCompletedFunnel && onJumpToFinal && (
+          <button
+            type="button"
+            onClick={onJumpToFinal}
+            className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-rose-300/30 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/25 hover:text-white"
+          >
+            Already completed onboarding — View Final Links
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </section>
   );
