@@ -6,11 +6,9 @@ import { FinalCompletionView } from './components/FinalCompletionView';
 import { LandingView } from './components/LandingView';
 import { ModuleView } from './components/ModuleView';
 import { StickyProgressBar } from './components/StickyProgressBar';
-import { funnelConfig as defaultFunnelConfig } from './config/funnelConfig';
 import type { FunnelConfig } from './types/funnel';
 import {
   clearLocalConfig,
-  cloneConfig,
   fetchRemoteConfig,
   getEffectiveApiEndpoint,
   loadLocalConfig,
@@ -31,6 +29,9 @@ export function App() {
 
   const [config, setConfig] = useState<FunnelConfig>(initialConfig);
   const [hasLocalOverride, setHasLocalOverride] = useState<boolean>(initialOverride);
+  const [globalSyncStatus, setGlobalSyncStatus] = useState<
+    'checking' | 'kv_ready' | 'kv_unbound' | 'local_only'
+  >('checking');
   const [route, setRoute] = useState<RouteMode>(() => readRouteFromPath());
 
   // User funnel progression state
@@ -48,30 +49,33 @@ export function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Optional remote API fetch on mount (falls back cleanly to funnelConfig.ts / localStorage)
+  // Load live global config from Cloudflare Worker + KV (falls back cleanly to funnelConfig.ts)
   useEffect(() => {
     const endpoint = getEffectiveApiEndpoint(initialConfig);
-    if (!endpoint) return;
+    if (!endpoint) {
+      setGlobalSyncStatus('local_only');
+      return;
+    }
 
     let isCancelled = false;
     void fetchRemoteConfig(endpoint)
-      .then((remote) => {
-        if (!isCancelled && remote) {
-          const normalized: FunnelConfig = {
-            ...cloneConfig(defaultFunnelConfig),
-            ...remote,
-            admin: {
-              ...defaultFunnelConfig.admin,
-              ...(remote.admin ?? {}),
-            },
-          };
-          setConfig(normalized);
-          saveLocalConfig(normalized);
+      .then((result) => {
+        if (isCancelled) return;
+        if (!result.apiAvailable) {
+          setGlobalSyncStatus('local_only');
+          return;
+        }
+        setGlobalSyncStatus(result.kvBound ? 'kv_ready' : 'kv_unbound');
+        if (result.config) {
+          setConfig(result.config);
+          saveLocalConfig(result.config);
           setHasLocalOverride(false);
         }
       })
       .catch(() => {
-        // Fall back silently to local/config defaults
+        if (!isCancelled) {
+          setGlobalSyncStatus('local_only');
+        }
       });
 
     return () => {
@@ -88,13 +92,16 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSaveConfig = (nextConfig: FunnelConfig) => {
+  const handleSaveConfig = (nextConfig: FunnelConfig, savedGlobally = false) => {
     if (nextConfig.landing.videoUrl !== config.landing.videoUrl) {
       setHasFinishedOpeningVideo(false);
     }
     setConfig(nextConfig);
     saveLocalConfig(nextConfig);
-    setHasLocalOverride(true);
+    setHasLocalOverride(!savedGlobally);
+    if (savedGlobally) {
+      setGlobalSyncStatus('kv_ready');
+    }
 
     if (nextConfig.modules.length === 0) {
       setStep('landing');
@@ -163,7 +170,6 @@ export function App() {
         className="crimson-grain pointer-events-none fixed inset-0 z-0"
       />
 
-      {/* Header: show sticky progress bar during module flow, standard header otherwise */}
       {route === 'funnel' && step === 'module' && activeModule ? (
         <StickyProgressBar
           brandName={config.brand.name || 'Clipadi'}
@@ -202,6 +208,7 @@ export function App() {
           <AdminView
             config={config}
             hasLocalOverride={hasLocalOverride}
+            globalSyncStatus={globalSyncStatus}
             onSaveConfig={handleSaveConfig}
             onResetToDefaults={handleResetToDefaults}
             onBackToFunnel={() => navigateTo('funnel')}

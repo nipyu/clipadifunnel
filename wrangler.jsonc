@@ -1,8 +1,15 @@
 {
   "name": "clipadifunnel",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-07",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   }
+  // To enable global saves from /admin, bind a KV Namespace named FUNNEL_KV
+  // in Cloudflare Dashboard (Workers & Pages -> clipadifunnel -> Settings -> Bindings)
+  // or run `npx wrangler kv namespace create FUNNEL_KV` and add:
+  // , "kv_namespaces": [{ "binding": "FUNNEL_KV", "id": "YOUR_KV_NAMESPACE_ID" }]
 }

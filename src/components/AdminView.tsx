@@ -11,7 +11,6 @@ import {
   LogOut,
   Plus,
   RotateCcw,
-  Save,
   Trash2,
 } from 'lucide-react';
 import type {
@@ -22,11 +21,12 @@ import type {
 } from '../types/funnel';
 import {
   cloneConfig,
-  getEffectiveAdminPasscode,
   getEffectiveApiEndpoint,
+  getSessionAdminPasscode,
   isAdminUnlockedInSession,
   pushRemoteConfig,
   setAdminSessionUnlocked,
+  verifyAdminPasscode,
 } from '../utils/configPersistence';
 import { validateVideoUrl } from '../utils/videoUrl';
 import { ConfigExportModal } from './ConfigExportModal';
@@ -34,7 +34,8 @@ import { ConfigExportModal } from './ConfigExportModal';
 interface AdminViewProps {
   config: FunnelConfig;
   hasLocalOverride: boolean;
-  onSaveConfig: (nextConfig: FunnelConfig) => void;
+  globalSyncStatus: 'checking' | 'kv_ready' | 'kv_unbound' | 'local_only';
+  onSaveConfig: (nextConfig: FunnelConfig, savedGlobally?: boolean) => void;
   onResetToDefaults: () => FunnelConfig;
   onBackToFunnel: () => void;
 }
@@ -124,6 +125,7 @@ function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
 export function AdminView({
   config,
   hasLocalOverride,
+  globalSyncStatus,
   onSaveConfig,
   onResetToDefaults,
   onBackToFunnel,
@@ -131,16 +133,17 @@ export function AdminView({
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() => isAdminUnlockedInSession());
   const [passcodeInput, setPasscodeInput] = useState('');
   const [passcodeError, setPasscodeError] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
 
   const [draft, setDraft] = useState<FunnelConfig>(() => cloneConfig(config));
   const [activeTab, setActiveTab] = useState<AdminTab>('modules');
   const [isDirty, setIsDirty] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
-    type: 'success' | 'error';
+    type: 'success' | 'warning' | 'error';
     text: string;
   } | null>(null);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [isPublishing, setIsPublishing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (!isDirty) {
@@ -148,7 +151,6 @@ export function AdminView({
     }
   }, [config, isDirty]);
 
-  const effectivePasscode = getEffectiveAdminPasscode(draft);
   const effectiveApiEndpoint = getEffectiveApiEndpoint(draft);
 
   const updateDraft = (updater: (prev: FunnelConfig) => FunnelConfig) => {
@@ -157,15 +159,21 @@ export function AdminView({
     setStatusMessage(null);
   };
 
-  const handleUnlock = (e: FormEvent) => {
+  const handleUnlock = async (e: FormEvent) => {
     e.preventDefault();
-    if (passcodeInput.trim() === effectivePasscode) {
-      setAdminSessionUnlocked(true);
-      setIsUnlocked(true);
-      setPasscodeError('');
-      setPasscodeInput('');
-    } else {
-      setPasscodeError('Incorrect passcode. Check VITE_ADMIN_PASSCODE or funnelConfig.ts.');
+    setIsVerifying(true);
+    setPasscodeError('');
+    try {
+      const result = await verifyAdminPasscode(passcodeInput, draft);
+      if (result.ok) {
+        setAdminSessionUnlocked(true, passcodeInput.trim());
+        setIsUnlocked(true);
+        setPasscodeInput('');
+      } else {
+        setPasscodeError(result.error || 'Incorrect passcode.');
+      }
+    } finally {
+      setIsVerifying(false);
     }
   };
 
@@ -174,13 +182,31 @@ export function AdminView({
     setIsUnlocked(false);
   };
 
-  const handleSaveLocally = () => {
-    onSaveConfig(draft);
-    setIsDirty(false);
-    setStatusMessage({
-      type: 'success',
-      text: 'Saved to browser storage. Export funnelConfig.ts to deploy globally via Git.',
-    });
+  const handleSaveGlobally = async () => {
+    setIsSaving(true);
+    setStatusMessage(null);
+    const activePasscode = getSessionAdminPasscode(draft);
+
+    try {
+      const result = await pushRemoteConfig(
+        effectiveApiEndpoint,
+        draft,
+        activePasscode
+      );
+      onSaveConfig(draft, result.savedGlobally);
+      setIsDirty(false);
+      setStatusMessage({
+        type: result.savedGlobally ? 'success' : 'warning',
+        text: result.message,
+      });
+    } catch (err) {
+      setStatusMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to save globally.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleReset = () => {
@@ -191,28 +217,6 @@ export function AdminView({
       type: 'success',
       text: 'Restored defaults from src/config/funnelConfig.ts.',
     });
-  };
-
-  const handlePublishRemote = async () => {
-    if (!effectiveApiEndpoint) return;
-    setIsPublishing(true);
-    setStatusMessage(null);
-    try {
-      await pushRemoteConfig(effectiveApiEndpoint, draft, effectivePasscode);
-      onSaveConfig(draft);
-      setIsDirty(false);
-      setStatusMessage({
-        type: 'success',
-        text: 'Published configuration to remote API endpoint.',
-      });
-    } catch (err) {
-      setStatusMessage({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Failed to publish to remote API.',
-      });
-    } finally {
-      setIsPublishing(false);
-    }
   };
 
   const addModule = () => {
@@ -304,7 +308,7 @@ export function AdminView({
             Enter your admin passcode to edit modules, video URLs, and final redirect buttons.
           </p>
 
-          <form onSubmit={handleUnlock} className="mt-6 space-y-4">
+          <form onSubmit={(e) => void handleUnlock(e)} className="mt-6 space-y-4">
             <div>
               <label
                 htmlFor="admin-passcode"
@@ -329,9 +333,10 @@ export function AdminView({
 
             <button
               type="submit"
-              className="w-full rounded-full bg-gradient-to-b from-white to-rose-200 px-4 py-2.5 text-sm font-bold text-neutral-950 shadow-[0_0_25px_rgba(255,205,210,0.3)] transition hover:brightness-105"
+              disabled={isVerifying}
+              className="w-full rounded-full bg-gradient-to-b from-white to-rose-200 px-4 py-2.5 text-sm font-bold text-neutral-950 shadow-[0_0_25px_rgba(255,205,210,0.3)] transition hover:brightness-105 disabled:opacity-60"
             >
-              Unlock Admin
+              {isVerifying ? 'Verifying...' : 'Unlock Admin'}
             </button>
           </form>
 
@@ -355,10 +360,20 @@ export function AdminView({
       <div className="rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-lg backdrop-blur-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold tracking-tight text-white">
                 Funnel Admin
               </h1>
+              {globalSyncStatus === 'kv_ready' && (
+                <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                  Global KV active
+                </span>
+              )}
+              {globalSyncStatus === 'kv_unbound' && (
+                <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                  Bind FUNNEL_KV in Cloudflare
+                </span>
+              )}
               {isDirty && (
                 <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
                   Unsaved edits
@@ -366,23 +381,24 @@ export function AdminView({
               )}
               {!isDirty && hasLocalOverride && (
                 <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-rose-100/80">
-                  Using local browser edits
+                  Local browser preview
                 </span>
               )}
             </div>
             <p className="mt-1 text-xs text-rose-100/65">
-              Manage opening gate, modules, copy, and final redirect buttons. Use public https:// MP4 links for cross-device playback.
+              Click <strong>Save Globally</strong> to publish changes to Cloudflare KV for every user, or use <strong>Landing &amp; Brand</strong> to swap the opening video.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleSaveLocally}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-white to-rose-200 px-4 py-2 text-xs font-bold text-neutral-950 transition hover:brightness-105"
+              disabled={isSaving}
+              onClick={() => void handleSaveGlobally()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-white to-rose-200 px-4 py-2 text-xs font-bold text-neutral-950 transition hover:brightness-105 disabled:opacity-60"
             >
-              <Save className="h-3.5 w-3.5" />
-              Save Locally
+              <CloudUpload className="h-3.5 w-3.5" />
+              {isSaving ? 'Saving...' : 'Save Globally'}
             </button>
 
             <button
@@ -393,18 +409,6 @@ export function AdminView({
               <Code2 className="h-3.5 w-3.5" />
               Export Config
             </button>
-
-            {effectiveApiEndpoint && (
-              <button
-                type="button"
-                disabled={isPublishing}
-                onClick={() => void handlePublishRemote()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
-              >
-                <CloudUpload className="h-3.5 w-3.5" />
-                {isPublishing ? 'Publishing...' : 'Publish API'}
-              </button>
-            )}
 
             <button
               type="button"
@@ -423,7 +427,9 @@ export function AdminView({
             className={`mt-4 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
               statusMessage.type === 'success'
                 ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
-                : 'border-rose-400/35 bg-rose-500/15 text-rose-200'
+                : statusMessage.type === 'warning'
+                  ? 'border-amber-400/30 bg-amber-500/15 text-amber-200'
+                  : 'border-rose-400/35 bg-rose-500/15 text-rose-200'
             }`}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -989,17 +995,18 @@ export function AdminView({
         <div className="mt-6 space-y-6">
           <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
             <h2 className="text-sm font-semibold text-white">
-              Remote Config API & Security
+              Global Cloudflare KV Sync &amp; Security
             </h2>
             <p className="text-xs leading-relaxed text-rose-100/65">
-              Optionally connect a Cloudflare Worker / KV REST endpoint for live cross-device updates without redeploying. Environment variables (
-              <code className="rounded bg-white/10 px-1 py-0.5 text-rose-200">VITE_CONFIG_API_URL</code> and{' '}
-              <code className="rounded bg-white/10 px-1 py-0.5 text-rose-200">VITE_ADMIN_PASSCODE</code>) override values set here.
+              By default, <strong>Save Globally</strong> uses the built-in Cloudflare Worker endpoint (
+              <code className="rounded bg-white/10 px-1 py-0.5 text-rose-200">/api/funnel-config</code>
+              ) backed by the <code className="rounded bg-white/10 px-1 py-0.5 text-rose-200">FUNNEL_KV</code> namespace binding. Set{' '}
+              <code className="rounded bg-white/10 px-1 py-0.5 text-rose-200">ADMIN_PASSCODE</code> in Cloudflare Worker Variables/Secrets to override the passcode server-side.
             </p>
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                Optional Remote Config API URL
+                Custom Remote Config API URL (optional)
               </label>
               <input
                 type="url"
@@ -1010,14 +1017,16 @@ export function AdminView({
                     admin: { ...prev.admin, apiEndpoint: e.target.value },
                   }))
                 }
-                placeholder="https://your-worker.workers.dev/api/funnel-config"
+                placeholder="/api/funnel-config (default built-in Worker)"
                 className={INPUT_CLASS}
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                Fallback Admin Passcode (used when VITE_ADMIN_PASSCODE is unset)
+                {globalSyncStatus === 'kv_ready'
+                  ? 'Update Admin Passcode (leave blank to keep current)'
+                  : 'Fallback Admin Passcode (used when ADMIN_PASSCODE / VITE_ADMIN_PASSCODE is unset)'}
               </label>
               <input
                 type="text"
@@ -1027,6 +1036,11 @@ export function AdminView({
                     ...prev,
                     admin: { ...prev.admin, defaultPasscode: e.target.value },
                   }))
+                }
+                placeholder={
+                  globalSyncStatus === 'kv_ready'
+                    ? 'Leave blank to keep current passcode'
+                    : 'clipadi-admin'
                 }
                 className={INPUT_CLASS}
               />
