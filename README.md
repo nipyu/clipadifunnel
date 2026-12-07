@@ -31,11 +31,11 @@ Copy `.env.example` to `.env` if you want to customize environment variables:
 - `VITE_CONFIG_API_URL`: Optional REST/Cloudflare Worker endpoint supporting `GET` (load config) and `PUT` (publish config from `/admin`).
 - `VITE_CONFIG_API_TOKEN`: Optional Bearer token sent in `Authorization` on `PUT`.
 
-## Building & Cloudflare Pages Deployment
+## Building & Cloudflare Deployment
 
 ```bash
 npm run build
 ```
 
 - Build output directory: `dist`
-- `public/_redirects` includes `/* /index.html 200` so direct navigation to `/admin` works on Cloudflare Pages.
+- [wrangler.jsonc](wrangler.jsonc) configures `assets.not_found_handling = "single-page-application"` so direct navigation to `/admin` works cleanly with `npx wrangler deploy` (and Cloudflare Pages automatically serves `index.html` for SPA routes).
