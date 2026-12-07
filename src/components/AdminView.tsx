@@ -7,15 +7,18 @@ import {
   CloudUpload,
   Code2,
   Eye,
+  Image as ImageIcon,
   Lock,
   LogOut,
   Plus,
   RotateCcw,
   Trash2,
+  Video,
 } from 'lucide-react';
 import type {
   FunnelConfig,
   FunnelModule,
+  ModuleMediaType,
   RedirectButton,
   RedirectVariant,
 } from '../types/funnel';
@@ -28,8 +31,9 @@ import {
   setAdminSessionUnlocked,
   verifyAdminPasscode,
 } from '../utils/configPersistence';
-import { validateVideoUrl } from '../utils/videoUrl';
+import { validateImageUrl, validateVideoUrl } from '../utils/videoUrl';
 import { ConfigExportModal } from './ConfigExportModal';
+import { RichParagraphEditor } from './RichParagraphEditor';
 
 interface AdminViewProps {
   config: FunnelConfig;
@@ -45,19 +49,21 @@ type AdminTab = 'modules' | 'landing' | 'final' | 'sync';
 const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2.5 text-sm text-white placeholder:text-rose-200/35 focus:border-rose-400/70 focus:outline-none';
 
-function VideoUrlField({
+function MediaUrlField({
+  kind = 'video',
   label,
   value,
   onChange,
   placeholder,
 }: {
+  kind?: ModuleMediaType;
   label: string;
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
 }) {
   const [showPreview, setShowPreview] = useState(false);
-  const validation = validateVideoUrl(value);
+  const validation = kind === 'image' ? validateImageUrl(value) : validateVideoUrl(value);
 
   return (
     <div>
@@ -72,7 +78,11 @@ function VideoUrlField({
             className="inline-flex items-center gap-1 text-xs font-medium text-rose-200/80 hover:text-white"
           >
             <Eye className="h-3.5 w-3.5" />
-            {showPreview ? 'Hide preview' : 'Preview 9:16'}
+            {showPreview
+              ? 'Hide preview'
+              : kind === 'image'
+                ? 'Preview Image / GIF'
+                : 'Preview 9:16'}
           </button>
         )}
       </div>
@@ -81,7 +91,12 @@ function VideoUrlField({
         type="url"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? 'https://pub-your-r2-id.r2.dev/clipadi/video.mp4'}
+        placeholder={
+          placeholder ??
+          (kind === 'image'
+            ? 'https://pub-your-r2-id.r2.dev/clipadi/guide.gif'
+            : 'https://pub-your-r2-id.r2.dev/clipadi/video.mp4')
+        }
         className={INPUT_CLASS}
       />
 
@@ -99,15 +114,25 @@ function VideoUrlField({
       )}
 
       {showPreview && validation.isValid && (
-        <div className="mx-auto mt-3 aspect-[9/16] max-w-[280px] overflow-hidden rounded-xl border border-rose-400/40 bg-black">
-          <video
-            src={value}
-            controls
-            playsInline
-            preload="metadata"
-            className="h-full w-full object-contain"
-          />
-        </div>
+        kind === 'image' ? (
+          <div className="mx-auto mt-3 max-w-[280px] overflow-hidden rounded-xl border border-rose-400/40 bg-black">
+            <img
+              src={value}
+              alt="Module media preview"
+              className="block max-h-[420px] w-full object-contain"
+            />
+          </div>
+        ) : (
+          <div className="mx-auto mt-3 aspect-[9/16] max-w-[280px] overflow-hidden rounded-xl border border-rose-400/40 bg-black">
+            <video
+              src={value}
+              controls
+              playsInline
+              preload="metadata"
+              className="h-full w-full object-contain"
+            />
+          </div>
+        )
       )}
     </div>
   );
@@ -228,7 +253,10 @@ export function AdminView({
       const newModule: FunnelModule = {
         id: `module-${Date.now()}`,
         title: `Module ${nextNum}: New Lesson Title`,
+        mediaType: 'video',
         videoUrl: `https://pub-your-r2-id.r2.dev/clipadi/module-${String(nextNum).padStart(2, '0')}.mp4`,
+        imageUrl: '',
+        imageAlt: '',
         paragraphs: [
           'Add your main explanation or key action steps for this module here.',
         ],
@@ -555,11 +583,69 @@ export function AdminView({
                     />
                   </div>
 
-                  <VideoUrlField
-                    label="9:16 Video URL (HTTPS MP4)"
-                    value={mod.videoUrl}
-                    onChange={(videoUrl) => updateModule(index, { videoUrl })}
-                  />
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                      Module Media Format
+                    </label>
+                    <div className="mt-1.5 inline-flex rounded-full border border-white/15 bg-black/50 p-1">
+                      <button
+                        type="button"
+                        onClick={() => updateModule(index, { mediaType: 'video' })}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                          (mod.mediaType ?? 'video') === 'video'
+                            ? 'bg-gradient-to-b from-white to-rose-200 text-neutral-950'
+                            : 'text-rose-100/70 hover:text-white'
+                        }`}
+                      >
+                        <Video className="h-3.5 w-3.5" />
+                        9:16 Video
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateModule(index, { mediaType: 'image' })}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                          mod.mediaType === 'image'
+                            ? 'bg-gradient-to-b from-white to-rose-200 text-neutral-950'
+                            : 'text-rose-100/70 hover:text-white'
+                        }`}
+                      >
+                        <ImageIcon className="h-3.5 w-3.5" />
+                        Image / GIF Card
+                      </button>
+                    </div>
+                  </div>
+
+                  {mod.mediaType === 'image' ? (
+                    <div className="space-y-4">
+                      <MediaUrlField
+                        kind="image"
+                        label="Image or GIF URL (HTTPS .png / .jpg / .webp / .gif)"
+                        value={mod.imageUrl ?? ''}
+                        onChange={(imageUrl) => updateModule(index, { imageUrl })}
+                      />
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                          Image Card Caption / Alt Text (optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={mod.imageAlt ?? ''}
+                          onChange={(e) =>
+                            updateModule(index, { imageAlt: e.target.value })
+                          }
+                          placeholder="e.g. Example campaign brief checklist"
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <MediaUrlField
+                      kind="video"
+                      label="9:16 Video URL (HTTPS MP4)"
+                      value={mod.videoUrl}
+                      onChange={(videoUrl) => updateModule(index, { videoUrl })}
+                    />
+                  )}
 
                   <div>
                     <div className="flex items-center justify-between">
@@ -582,36 +668,25 @@ export function AdminView({
 
                     <div className="mt-2 space-y-2.5">
                       {mod.paragraphs.map((para, pIdx) => (
-                        <div key={pIdx} className="flex items-start gap-2">
-                          <textarea
-                            rows={3}
-                            value={para}
-                            onChange={(e) => {
-                              const nextParagraphs = mod.paragraphs.map((item, idx) =>
-                                idx === pIdx ? e.target.value : item
-                              );
-                              updateModule(index, { paragraphs: nextParagraphs });
-                            }}
-                            placeholder={`Paragraph ${pIdx + 1}`}
-                            className="w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2.5 text-sm text-white placeholder:text-rose-200/35 focus:border-rose-400/70 focus:outline-none"
-                          />
-                          {mod.paragraphs.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateModule(index, {
-                                  paragraphs: mod.paragraphs.filter(
-                                    (_, idx) => idx !== pIdx
-                                  ),
-                                })
-                              }
-                              className="mt-1 rounded-lg border border-white/15 p-1.5 text-rose-200/50 transition hover:border-rose-400/40 hover:text-rose-300"
-                              aria-label={`Remove paragraph ${pIdx + 1}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
+                        <RichParagraphEditor
+                          key={pIdx}
+                          index={pIdx}
+                          value={para}
+                          canRemove={mod.paragraphs.length > 1}
+                          onChange={(nextPara) => {
+                            const nextParagraphs = mod.paragraphs.map((item, idx) =>
+                              idx === pIdx ? nextPara : item
+                            );
+                            updateModule(index, { paragraphs: nextParagraphs });
+                          }}
+                          onRemove={() =>
+                            updateModule(index, {
+                              paragraphs: mod.paragraphs.filter(
+                                (_, idx) => idx !== pIdx
+                              ),
+                            })
+                          }
+                        />
                       ))}
                     </div>
                   </div>
@@ -770,7 +845,8 @@ export function AdminView({
               />
             </div>
 
-            <VideoUrlField
+            <MediaUrlField
+              kind="video"
               label="Opening 9:16 Video URL (HTTPS MP4)"
               value={draft.landing.videoUrl}
               onChange={(videoUrl) =>

@@ -132,6 +132,10 @@ export function App() {
   };
 
   const handleContinueModule = () => {
+    const active = config.modules[currentModuleIndex];
+    if (active) {
+      handleMarkModuleCompleted(active.id);
+    }
     if (currentModuleIndex < config.modules.length - 1) {
       setCurrentModuleIndex((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });

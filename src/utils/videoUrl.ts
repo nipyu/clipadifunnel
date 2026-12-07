@@ -2,8 +2,11 @@ import type { VideoValidationResult } from '../types/funnel';
 
 const PLACEHOLDER_HOST_MARKERS = ['pub-your-r2-id.r2.dev', 'example.com', 'your-bucket'];
 
-export function validateVideoUrl(rawUrl: string): VideoValidationResult {
+type MediaKind = 'video' | 'image';
+
+function validatePublicMediaUrl(rawUrl: string, kind: MediaKind): VideoValidationResult {
   const url = rawUrl.trim();
+  const noun = kind === 'video' ? 'video' : 'image or GIF';
 
   if (!url) {
     return {
@@ -11,7 +14,7 @@ export function validateVideoUrl(rawUrl: string): VideoValidationResult {
       isBlob: false,
       isPlaceholder: false,
       level: 'error',
-      message: 'No video URL is configured. Add a public https:// MP4 URL in funnelConfig.ts or /admin.',
+      message: `No ${noun} URL is configured. Add a public https:// ${noun} URL in funnelConfig.ts or /admin.`,
     };
   }
 
@@ -21,8 +24,16 @@ export function validateVideoUrl(rawUrl: string): VideoValidationResult {
       isBlob: true,
       isPlaceholder: false,
       level: 'error',
-      message:
-        'Local blob: URLs only work in the browser session where they were created and will fail on other devices. Use a public https:// video URL (e.g., Cloudflare R2).',
+      message: `Local blob: URLs only work in the browser session where they were created and will fail on other devices. Use a public https:// ${noun} URL (e.g., Cloudflare R2).`,
+    };
+  }
+
+  if (url.startsWith('/')) {
+    return {
+      isValid: true,
+      isBlob: false,
+      isPlaceholder: false,
+      level: 'ok',
     };
   }
 
@@ -35,17 +46,22 @@ export function validateVideoUrl(rawUrl: string): VideoValidationResult {
       isBlob: false,
       isPlaceholder: false,
       level: 'error',
-      message: 'Invalid URL format. Enter a complete https:// link to a publicly accessible video file.',
+      message: `Invalid URL format. Enter a complete https:// link to a publicly accessible ${noun}.`,
     };
   }
 
-  if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+  if (
+    parsed.protocol !== 'https:' &&
+    parsed.hostname !== 'localhost' &&
+    parsed.hostname !== '127.0.0.1'
+  ) {
     return {
       isValid: false,
       isBlob: false,
       isPlaceholder: false,
       level: 'warning',
-      message: 'Use an https:// URL so browsers on mobile and desktop devices do not block mixed-content playback.',
+      message:
+        'Use an https:// URL so browsers on mobile and desktop devices do not block mixed-content loading.',
     };
   }
 
@@ -59,8 +75,7 @@ export function validateVideoUrl(rawUrl: string): VideoValidationResult {
       isBlob: false,
       isPlaceholder: true,
       level: 'warning',
-      message:
-        'Placeholder URL detected. Replace it with your live public https:// MP4 URL (e.g., Cloudflare R2) in src/config/funnelConfig.ts or /admin.',
+      message: `Placeholder URL detected. Replace it with your live public https:// ${noun} URL (e.g., Cloudflare R2) in src/config/funnelConfig.ts or /admin.`,
     };
   }
 
@@ -70,6 +85,14 @@ export function validateVideoUrl(rawUrl: string): VideoValidationResult {
     isPlaceholder: false,
     level: 'ok',
   };
+}
+
+export function validateVideoUrl(rawUrl: string): VideoValidationResult {
+  return validatePublicMediaUrl(rawUrl, 'video');
+}
+
+export function validateImageUrl(rawUrl: string): VideoValidationResult {
+  return validatePublicMediaUrl(rawUrl, 'image');
 }
 
 export function sanitizeExternalUrl(rawUrl: string): string {
