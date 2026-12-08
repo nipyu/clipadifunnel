@@ -3,6 +3,7 @@ import {
   ArrowDown,
   CheckCircle2,
   ExternalLink,
+  Lock,
   Star,
 } from 'lucide-react';
 import type {
@@ -46,6 +47,7 @@ export function LandingView({
   const [highlightNextCard, setHighlightNextCard] = useState(false);
 
   const handleStartNowClick = () => {
+    if (!hasFinishedVideo) return;
     whatsNextRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setHighlightNextCard(true);
     window.setTimeout(() => setHighlightNextCard(false), 1400);
@@ -106,16 +108,36 @@ export function LandingView({
         />
       </div>
 
-      {/* Start Now Button (always clickable, scrolls smoothly to What's Next) */}
+      {/* Start Now Completion Gate */}
       <div className="mt-6 flex flex-col items-center gap-3">
         <button
           type="button"
+          disabled={!hasFinishedVideo}
           onClick={handleStartNowClick}
-          className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[230px] sm:text-sm"
+          className={`inline-flex w-full max-w-[360px] items-center justify-center gap-2 rounded-full px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider transition-all sm:w-auto sm:min-w-[230px] sm:text-sm ${
+            hasFinishedVideo
+              ? 'cursor-pointer bg-gradient-to-b from-white via-rose-50 to-rose-200 text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] hover:brightness-105 active:scale-[0.99]'
+              : 'cursor-not-allowed border border-rose-300/20 bg-white/10 text-rose-100/50 backdrop-blur-xs'
+          }`}
         >
-          <span>{landing.startButtonLabel || 'Start Now'}</span>
-          <ArrowDown className="h-4 w-4" />
+          {!hasFinishedVideo ? (
+            <>
+              <Lock className="h-4 w-4" />
+              {landing.startButtonLabel || 'Start Now'}
+            </>
+          ) : (
+            <>
+              {landing.startButtonLabel || 'Start Now'}
+              <ArrowDown className="h-4 w-4" />
+            </>
+          )}
         </button>
+
+        <p className="text-center text-xs text-rose-200/60">
+          {hasFinishedVideo
+            ? `Video complete — click ${landing.startButtonLabel || 'Start Now'} to jump to your next steps below.`
+            : 'Finish watching the video above to unlock Start Now and the links below.'}
+        </p>
       </div>
 
       {/* What's Next Final Card with Links directly below Start Now */}
@@ -126,13 +148,19 @@ export function LandingView({
       >
         <div
           className={`rounded-2xl border p-6 text-center backdrop-blur-sm transition-all duration-500 sm:p-9 ${
-            highlightNextCard
-              ? 'border-rose-300/80 bg-[#150509]/95 shadow-[0_0_85px_-12px_rgba(244,63,94,0.65)] ring-2 ring-rose-300/50'
-              : 'border-rose-400/35 bg-[#120407]/90 shadow-[0_0_70px_-20px_rgba(244,63,94,0.42)]'
+            hasFinishedVideo
+              ? highlightNextCard
+                ? 'border-rose-300/80 bg-[#150509]/95 shadow-[0_0_85px_-12px_rgba(244,63,94,0.65)] ring-2 ring-rose-300/50'
+                : 'border-rose-400/35 bg-[#120407]/90 shadow-[0_0_70px_-20px_rgba(244,63,94,0.42)]'
+              : 'border-white/10 bg-[#100306]/75'
           }`}
         >
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-rose-300/25 bg-rose-500/10">
-            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5">
+            {hasFinishedVideo ? (
+              <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+            ) : (
+              <Lock className="h-5 w-5 text-rose-200/55" />
+            )}
           </div>
 
           {finalScreen.eyebrow && (
@@ -156,8 +184,28 @@ export function LandingView({
             </div>
           )}
 
+          {!hasFinishedVideo && (
+            <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-rose-300/20 bg-rose-500/10 px-3.5 py-1 text-xs font-medium text-rose-200/75">
+              <Lock className="h-3.5 w-3.5" />
+              Watch the video above to unlock these links
+            </div>
+          )}
+
           <div className="mt-7 space-y-3">
             {finalScreen.redirectButtons.map((button) => {
+              if (!hasFinishedVideo) {
+                return (
+                  <div
+                    key={button.id}
+                    aria-disabled="true"
+                    className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5 px-6 py-3.5 text-sm font-semibold text-rose-100/35 select-none"
+                  >
+                    <Lock className="h-4 w-4 opacity-70" />
+                    <span>{button.label}</span>
+                  </div>
+                );
+              }
+
               const href = sanitizeExternalUrl(button.url);
               return (
                 <a

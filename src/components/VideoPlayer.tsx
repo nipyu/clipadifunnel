@@ -127,7 +127,7 @@ export function VideoPlayer({
             Completed
           </span>
         ) : (
-          <span className="text-rose-100/55">Press play to watch</span>
+          <span className="text-rose-100/55">Watch to the end to unlock the next step</span>
         )}
       </div>
     </div>
