@@ -7,18 +7,14 @@ import {
   CloudUpload,
   Code2,
   Eye,
-  Image as ImageIcon,
   Lock,
   LogOut,
   Plus,
   RotateCcw,
   Trash2,
-  Video,
 } from 'lucide-react';
 import type {
   FunnelConfig,
-  FunnelModule,
-  ModuleMediaType,
   RedirectButton,
   RedirectVariant,
 } from '../types/funnel';
@@ -31,7 +27,7 @@ import {
   setAdminSessionUnlocked,
   verifyAdminPasscode,
 } from '../utils/configPersistence';
-import { validateImageUrl, validateVideoUrl } from '../utils/videoUrl';
+import { validateVideoUrl } from '../utils/videoUrl';
 import { ConfigExportModal } from './ConfigExportModal';
 import { RichParagraphEditor } from './RichParagraphEditor';
 
@@ -44,26 +40,22 @@ interface AdminViewProps {
   onBackToFunnel: () => void;
 }
 
-type AdminTab = 'modules' | 'landing' | 'final' | 'sync';
+type AdminTab = 'landing' | 'next' | 'sync';
 
 const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2.5 text-sm text-white placeholder:text-rose-200/35 focus:border-rose-400/70 focus:outline-none';
 
-function MediaUrlField({
-  kind = 'video',
+function VideoUrlField({
   label,
   value,
   onChange,
-  placeholder,
 }: {
-  kind?: ModuleMediaType;
   label: string;
   value: string;
   onChange: (next: string) => void;
-  placeholder?: string;
 }) {
   const [showPreview, setShowPreview] = useState(false);
-  const validation = kind === 'image' ? validateImageUrl(value) : validateVideoUrl(value);
+  const validation = validateVideoUrl(value);
 
   return (
     <div>
@@ -78,11 +70,7 @@ function MediaUrlField({
             className="inline-flex items-center gap-1 text-xs font-medium text-rose-200/80 hover:text-white"
           >
             <Eye className="h-3.5 w-3.5" />
-            {showPreview
-              ? 'Hide preview'
-              : kind === 'image'
-                ? 'Preview Image / GIF'
-                : 'Preview 9:16'}
+            {showPreview ? 'Hide preview' : 'Preview 9:16'}
           </button>
         )}
       </div>
@@ -91,12 +79,7 @@ function MediaUrlField({
         type="url"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={
-          placeholder ??
-          (kind === 'image'
-            ? 'https://pub-your-r2-id.r2.dev/clipadi/guide.gif'
-            : 'https://pub-your-r2-id.r2.dev/clipadi/video.mp4')
-        }
+        placeholder="https://pub-your-r2-id.r2.dev/clipadi/video.mp4"
         className={INPUT_CLASS}
       />
 
@@ -114,25 +97,15 @@ function MediaUrlField({
       )}
 
       {showPreview && validation.isValid && (
-        kind === 'image' ? (
-          <div className="mx-auto mt-3 max-w-[280px] overflow-hidden rounded-xl border border-rose-400/40 bg-black">
-            <img
-              src={value}
-              alt="Module media preview"
-              className="block max-h-[420px] w-full object-contain"
-            />
-          </div>
-        ) : (
-          <div className="mx-auto mt-3 aspect-[9/16] max-w-[280px] overflow-hidden rounded-xl border border-rose-400/40 bg-black">
-            <video
-              src={value}
-              controls
-              playsInline
-              preload="metadata"
-              className="h-full w-full object-contain"
-            />
-          </div>
-        )
+        <div className="mx-auto mt-3 aspect-[9/16] max-w-[280px] overflow-hidden rounded-xl border border-rose-400/40 bg-black">
+          <video
+            src={value}
+            controls
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-contain"
+          />
+        </div>
       )}
     </div>
   );
@@ -161,7 +134,7 @@ export function AdminView({
   const [isVerifying, setIsVerifying] = useState(false);
 
   const [draft, setDraft] = useState<FunnelConfig>(() => cloneConfig(config));
-  const [activeTab, setActiveTab] = useState<AdminTab>('modules');
+  const [activeTab, setActiveTab] = useState<AdminTab>('landing');
   const [isDirty, setIsDirty] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'warning' | 'error';
@@ -247,41 +220,6 @@ export function AdminView({
     });
   };
 
-  const addModule = () => {
-    updateDraft((prev) => {
-      const nextNum = prev.modules.length + 1;
-      const newModule: FunnelModule = {
-        id: `module-${Date.now()}`,
-        title: `Module ${nextNum}: New Lesson Title`,
-        mediaType: 'video',
-        videoUrl: `https://pub-your-r2-id.r2.dev/clipadi/module-${String(nextNum).padStart(2, '0')}.mp4`,
-        imageUrl: '',
-        imageAlt: '',
-        paragraphs: [
-          'Add your main explanation or key action steps for this module here.',
-        ],
-        notes: '',
-      };
-      return { ...prev, modules: [...prev.modules, newModule] };
-    });
-  };
-
-  const updateModule = (index: number, patch: Partial<FunnelModule>) => {
-    updateDraft((prev) => ({
-      ...prev,
-      modules: prev.modules.map((mod, idx) =>
-        idx === index ? { ...mod, ...patch } : mod
-      ),
-    }));
-  };
-
-  const removeModule = (index: number) => {
-    updateDraft((prev) => ({
-      ...prev,
-      modules: prev.modules.filter((_, idx) => idx !== index),
-    }));
-  };
-
   const addRedirectButton = () => {
     updateDraft((prev) => {
       const nextBtn: RedirectButton = {
@@ -336,7 +274,7 @@ export function AdminView({
             Admin Access
           </h1>
           <p className="mt-1.5 text-center text-xs leading-relaxed text-rose-100/65">
-            Enter your admin passcode to edit modules, video URLs, and final redirect buttons.
+            Enter your admin passcode to edit landing page text, video, and What&apos;s Next buttons.
           </p>
 
           <form onSubmit={(e) => void handleUnlock(e)} className="mt-6 space-y-4">
@@ -377,7 +315,7 @@ export function AdminView({
               onClick={onBackToFunnel}
               className="text-xs font-medium text-rose-200/65 hover:text-white"
             >
-              Return to onboarding funnel
+              Return to funnel
             </button>
           </div>
         </div>
@@ -393,7 +331,7 @@ export function AdminView({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold tracking-tight text-white">
-                Funnel Admin
+                Landing Page Admin
               </h1>
               {globalSyncStatus === 'kv_ready' && (
                 <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
@@ -417,7 +355,7 @@ export function AdminView({
               )}
             </div>
             <p className="mt-1 text-xs text-rose-100/65">
-              Click <strong>Save Globally</strong> to publish changes to Cloudflare KV for every user, or use <strong>Landing &amp; Brand</strong> to swap the opening video.
+              Customize your landing page text, 9:16 video, Start Now button, and What&apos;s Next links. Click <strong>Save Globally</strong> to update for everyone.
             </p>
           </div>
 
@@ -472,11 +410,10 @@ export function AdminView({
         <div className="mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4">
           {(
             [
-              { id: 'modules', label: `Modules (${draft.modules.length})` },
-              { id: 'landing', label: 'Landing & Brand' },
+              { id: 'landing', label: 'Landing & Video' },
               {
-                id: 'final',
-                label: `Final Screen (${draft.finalScreen.redirectButtons.length})`,
+                id: 'next',
+                label: `What's Next & Links (${draft.finalScreen.redirectButtons.length})`,
               },
               { id: 'sync', label: 'Sync & Passcode' },
             ] as const
@@ -497,224 +434,11 @@ export function AdminView({
         </div>
       </div>
 
-      {/* Tab Content: Modules */}
-      {activeTab === 'modules' && (
-        <div className="mt-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Onboarding Modules</h2>
-            <button
-              type="button"
-              onClick={addModule}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-white to-rose-200 px-4 py-2 text-xs font-bold text-neutral-950 transition hover:brightness-105"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Module
-            </button>
-          </div>
-
-          {draft.modules.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/20 bg-white/5 p-8 text-center">
-              <p className="text-sm font-medium text-white">No modules yet.</p>
-              <p className="mt-1 text-xs text-rose-100/60">
-                Click &ldquo;Add Module&rdquo; above to create your first onboarding step.
-              </p>
-            </div>
-          ) : (
-            draft.modules.map((mod, index) => (
-              <div
-                key={mod.id}
-                className="rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
-                  <span className="inline-flex items-center rounded-full border border-rose-300/25 bg-rose-500/15 px-3 py-0.5 text-xs font-semibold text-rose-200">
-                    Module {index + 1}
-                  </span>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={index === 0}
-                      onClick={() =>
-                        updateDraft((prev) => ({
-                          ...prev,
-                          modules: moveItem(prev.modules, index, -1),
-                        }))
-                      }
-                      className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-rose-100 transition hover:bg-white/10 disabled:opacity-35"
-                      aria-label={`Move module ${index + 1} up`}
-                    >
-                      <ArrowUp className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={index === draft.modules.length - 1}
-                      onClick={() =>
-                        updateDraft((prev) => ({
-                          ...prev,
-                          modules: moveItem(prev.modules, index, 1),
-                        }))
-                      }
-                      className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-rose-100 transition hover:bg-white/10 disabled:opacity-35"
-                      aria-label={`Move module ${index + 1} down`}
-                    >
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeModule(index)}
-                      className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/20"
-                      aria-label={`Delete module ${index + 1}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                      Module Heading
-                    </label>
-                    <input
-                      type="text"
-                      value={mod.title}
-                      onChange={(e) => updateModule(index, { title: e.target.value })}
-                      className={INPUT_CLASS}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                      Module Media Format
-                    </label>
-                    <div className="mt-1.5 inline-flex rounded-full border border-white/15 bg-black/50 p-1">
-                      <button
-                        type="button"
-                        onClick={() => updateModule(index, { mediaType: 'video' })}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                          (mod.mediaType ?? 'video') === 'video'
-                            ? 'bg-gradient-to-b from-white to-rose-200 text-neutral-950'
-                            : 'text-rose-100/70 hover:text-white'
-                        }`}
-                      >
-                        <Video className="h-3.5 w-3.5" />
-                        9:16 Video
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateModule(index, { mediaType: 'image' })}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                          mod.mediaType === 'image'
-                            ? 'bg-gradient-to-b from-white to-rose-200 text-neutral-950'
-                            : 'text-rose-100/70 hover:text-white'
-                        }`}
-                      >
-                        <ImageIcon className="h-3.5 w-3.5" />
-                        Image / GIF Card
-                      </button>
-                    </div>
-                  </div>
-
-                  {mod.mediaType === 'image' ? (
-                    <div className="space-y-4">
-                      <MediaUrlField
-                        kind="image"
-                        label="Image or GIF URL (HTTPS .png / .jpg / .webp / .gif)"
-                        value={mod.imageUrl ?? ''}
-                        onChange={(imageUrl) => updateModule(index, { imageUrl })}
-                      />
-                      <div>
-                        <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                          Image Card Caption / Alt Text (optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={mod.imageAlt ?? ''}
-                          onChange={(e) =>
-                            updateModule(index, { imageAlt: e.target.value })
-                          }
-                          placeholder="e.g. Example campaign brief checklist"
-                          className={INPUT_CLASS}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <MediaUrlField
-                      kind="video"
-                      label="9:16 Video URL (HTTPS MP4)"
-                      value={mod.videoUrl}
-                      onChange={(videoUrl) => updateModule(index, { videoUrl })}
-                    />
-                  )}
-
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                        Paragraph Sections ({mod.paragraphs.length})
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateModule(index, {
-                            paragraphs: [...mod.paragraphs, ''],
-                          })
-                        }
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-rose-200 hover:text-white"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Add Paragraph
-                      </button>
-                    </div>
-
-                    <div className="mt-2 space-y-2.5">
-                      {mod.paragraphs.map((para, pIdx) => (
-                        <RichParagraphEditor
-                          key={pIdx}
-                          index={pIdx}
-                          value={para}
-                          canRemove={mod.paragraphs.length > 1}
-                          onChange={(nextPara) => {
-                            const nextParagraphs = mod.paragraphs.map((item, idx) =>
-                              idx === pIdx ? nextPara : item
-                            );
-                            updateModule(index, { paragraphs: nextParagraphs });
-                          }}
-                          onRemove={() =>
-                            updateModule(index, {
-                              paragraphs: mod.paragraphs.filter(
-                                (_, idx) => idx !== pIdx
-                              ),
-                            })
-                          }
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                      Optional Callout / Note
-                    </label>
-                    <input
-                      type="text"
-                      value={mod.notes ?? ''}
-                      onChange={(e) => updateModule(index, { notes: e.target.value })}
-                      placeholder="Optional tip or reminder shown under the paragraphs"
-                      className={INPUT_CLASS}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Tab Content: Landing & Brand */}
+      {/* Tab Content: Landing & Video */}
       {activeTab === 'landing' && (
         <div className="mt-6 space-y-6">
           <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
-            <h2 className="text-sm font-semibold text-white">Brand Identity</h2>
+            <h2 className="text-sm font-semibold text-white">Brand Header &amp; Profile Icon</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
@@ -753,10 +477,10 @@ export function AdminView({
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                Custom Logo URL (optional)
+                Logo / Profile Image URL
               </label>
               <input
-                type="url"
+                type="text"
                 value={draft.brand.logoUrl ?? ''}
                 onChange={(e) =>
                   updateDraft((prev) => ({
@@ -764,7 +488,7 @@ export function AdminView({
                     brand: { ...prev.brand, logoUrl: e.target.value },
                   }))
                 }
-                placeholder="Leave blank to use the built-in Clipadi icon"
+                placeholder="/logo.jpg or https://..."
                 className={INPUT_CLASS}
               />
             </div>
@@ -772,44 +496,8 @@ export function AdminView({
 
           <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
             <h2 className="text-sm font-semibold text-white">
-              Landing Page & Opening Video Gate
+              Hero Text, 9:16 Video &amp; Start Button
             </h2>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                  Eyebrow Badge
-                </label>
-                <input
-                  type="text"
-                  value={draft.landing.eyebrow}
-                  onChange={(e) =>
-                    updateDraft((prev) => ({
-                      ...prev,
-                      landing: { ...prev.landing, eyebrow: e.target.value },
-                    }))
-                  }
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                  Start Button Label
-                </label>
-                <input
-                  type="text"
-                  value={draft.landing.startButtonLabel}
-                  onChange={(e) =>
-                    updateDraft((prev) => ({
-                      ...prev,
-                      landing: { ...prev.landing, startButtonLabel: e.target.value },
-                    }))
-                  }
-                  className={INPUT_CLASS}
-                />
-              </div>
-            </div>
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
@@ -845,9 +533,60 @@ export function AdminView({
               />
             </div>
 
-            <MediaUrlField
-              kind="video"
-              label="Opening 9:16 Video URL (HTTPS MP4)"
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                  Start Button Label
+                </label>
+                <input
+                  type="text"
+                  value={draft.landing.startButtonLabel}
+                  onChange={(e) =>
+                    updateDraft((prev) => ({
+                      ...prev,
+                      landing: { ...prev.landing, startButtonLabel: e.target.value },
+                    }))
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                  Social Proof Caption
+                </label>
+                <input
+                  type="text"
+                  value={draft.landing.socialProofText}
+                  onChange={(e) =>
+                    updateDraft((prev) => ({
+                      ...prev,
+                      landing: { ...prev.landing, socialProofText: e.target.value },
+                    }))
+                  }
+                  placeholder="Clipper onboarding • 1 quick video"
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-rose-100/80">
+              <input
+                type="checkbox"
+                checked={draft.landing.showSocialProof}
+                onChange={(e) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    landing: { ...prev.landing, showSocialProof: e.target.checked },
+                  }))
+                }
+                className="h-4 w-4 rounded border-white/25 bg-black/50 accent-rose-400"
+              />
+              Show avatars &amp; 5-star badge above the video
+            </label>
+
+            <VideoUrlField
+              label="9:16 Video URL (HTTPS MP4)"
               value={draft.landing.videoUrl}
               onChange={(videoUrl) =>
                 updateDraft((prev) => ({
@@ -860,17 +599,17 @@ export function AdminView({
         </div>
       )}
 
-      {/* Tab Content: Final Screen & Redirects */}
-      {activeTab === 'final' && (
+      {/* Tab Content: What's Next & Links */}
+      {activeTab === 'next' && (
         <div className="mt-6 space-y-6">
           <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
             <h2 className="text-sm font-semibold text-white">
-              Final Completion Message
+              What&apos;s Next Card Content
             </h2>
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                Eyebrow
+                Section Label (Eyebrow)
               </label>
               <input
                 type="text"
@@ -881,6 +620,7 @@ export function AdminView({
                     finalScreen: { ...prev.finalScreen, eyebrow: e.target.value },
                   }))
                 }
+                placeholder="What's Next"
                 className={INPUT_CLASS}
               />
             </div>
@@ -903,26 +643,27 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                Summary Copy
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                Description (supports bold, italic, links &amp; bullets)
               </label>
-              <textarea
-                rows={3}
+              <RichParagraphEditor
+                index={0}
                 value={draft.finalScreen.summary}
-                onChange={(e) =>
+                canRemove={false}
+                onChange={(summary) =>
                   updateDraft((prev) => ({
                     ...prev,
-                    finalScreen: { ...prev.finalScreen, summary: e.target.value },
+                    finalScreen: { ...prev.finalScreen, summary },
                   }))
                 }
-                className={INPUT_CLASS}
+                onRemove={() => {}}
               />
             </div>
           </div>
 
           <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Redirect Buttons</h2>
+              <h2 className="text-sm font-semibold text-white">Action Button Links</h2>
               <button
                 type="button"
                 onClick={addRedirectButton}

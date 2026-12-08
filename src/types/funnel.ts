@@ -1,5 +1,4 @@
 export type RedirectVariant = 'primary' | 'secondary' | 'outline';
-export type ModuleMediaType = 'video' | 'image';
 
 export interface BrandConfig {
   name: string;
@@ -8,22 +7,12 @@ export interface BrandConfig {
 }
 
 export interface LandingConfig {
-  eyebrow: string;
   headline: string;
   subtext: string;
+  showSocialProof: boolean;
+  socialProofText: string;
   videoUrl: string;
   startButtonLabel: string;
-}
-
-export interface FunnelModule {
-  id: string;
-  title: string;
-  mediaType?: ModuleMediaType;
-  videoUrl: string;
-  imageUrl?: string;
-  imageAlt?: string;
-  paragraphs: string[];
-  notes?: string;
 }
 
 export interface RedirectButton {
@@ -49,7 +38,6 @@ export interface AdminSettings {
 export interface FunnelConfig {
   brand: BrandConfig;
   landing: LandingConfig;
-  modules: FunnelModule[];
   finalScreen: FinalScreenConfig;
   admin: AdminSettings;
 }

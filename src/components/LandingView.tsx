@@ -1,15 +1,24 @@
-import { ArrowRight, Lock, Star } from 'lucide-react';
-import type { LandingConfig } from '../types/funnel';
+import { useRef, useState } from 'react';
+import {
+  ArrowDown,
+  CheckCircle2,
+  ExternalLink,
+  Star,
+} from 'lucide-react';
+import type {
+  FinalScreenConfig,
+  LandingConfig,
+  RedirectVariant,
+} from '../types/funnel';
+import { sanitizeExternalUrl } from '../utils/videoUrl';
+import { RichTextContent } from './RichTextContent';
 import { VideoPlayer } from './VideoPlayer';
 
 interface LandingViewProps {
   landing: LandingConfig;
-  moduleCount: number;
+  finalScreen: FinalScreenConfig;
   hasFinishedVideo: boolean;
-  hasCompletedFunnel?: boolean;
   onVideoEnded: () => void;
-  onStart: () => void;
-  onJumpToFinal?: () => void;
 }
 
 const CREATOR_BADGES = [
@@ -19,19 +28,32 @@ const CREATOR_BADGES = [
   { initials: 'DL', gradient: 'from-rose-200 to-red-600' },
 ];
 
+const VARIANT_CLASSES: Record<RedirectVariant, string> = {
+  primary:
+    'bg-gradient-to-b from-white via-rose-50 to-rose-200 text-neutral-950 shadow-[0_0_28px_rgba(255,205,210,0.35)] hover:brightness-105',
+  secondary:
+    'bg-rose-500/15 text-white border border-rose-400/35 hover:bg-rose-500/25',
+  outline: 'bg-white/5 text-rose-50 border border-white/20 hover:bg-white/10',
+};
+
 export function LandingView({
   landing,
-  moduleCount,
+  finalScreen,
   hasFinishedVideo,
-  hasCompletedFunnel = false,
   onVideoEnded,
-  onStart,
-  onJumpToFinal,
 }: LandingViewProps) {
-  const canStart = hasFinishedVideo && moduleCount > 0;
+  const whatsNextRef = useRef<HTMLDivElement | null>(null);
+  const [highlightNextCard, setHighlightNextCard] = useState(false);
+
+  const handleStartNowClick = () => {
+    whatsNextRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlightNextCard(true);
+    window.setTimeout(() => setHighlightNextCard(false), 1400);
+  };
 
   return (
-    <section className="mx-auto max-w-4xl px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-12">
+    <section className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6 sm:pb-24 sm:pt-12">
+      {/* Hero Copy */}
       <div className="text-center">
         <h1 className="mx-auto max-w-3xl text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl">
           {landing.headline}
@@ -43,84 +65,119 @@ export function LandingView({
           </p>
         )}
 
-        {/* Centered Social Proof Row */}
-        <div className="mt-6 flex items-center justify-center gap-3">
-          <div className="flex -space-x-2.5">
-            {CREATOR_BADGES.map((badge) => (
-              <span
-                key={badge.initials}
-                className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/90 bg-gradient-to-br ${badge.gradient} text-[11px] font-bold text-neutral-950 shadow-sm`}
-              >
-                {badge.initials}
-              </span>
-            ))}
-          </div>
-          <div className="text-left">
-            <div className="flex items-center gap-0.5 text-rose-400">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <Star key={idx} className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+        {landing.showSocialProof && (
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <div className="flex -space-x-2.5">
+              {CREATOR_BADGES.map((badge) => (
+                <span
+                  key={badge.initials}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/90 bg-gradient-to-br ${badge.gradient} text-[11px] font-bold text-neutral-950 shadow-sm`}
+                >
+                  {badge.initials}
+                </span>
               ))}
             </div>
-            <p className="mt-0.5 text-[11px] font-medium text-rose-100/75">
-              {moduleCount} {moduleCount === 1 ? 'module' : 'modules'} inside
-            </p>
+            <div className="text-left">
+              <div className="flex items-center gap-0.5 text-rose-400">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <Star
+                    key={idx}
+                    className="h-3.5 w-3.5 fill-rose-500 text-rose-500"
+                  />
+                ))}
+              </div>
+              {landing.socialProofText && (
+                <p className="mt-0.5 text-[11px] font-medium text-rose-100/75">
+                  {landing.socialProofText}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* 9:16 Video Frame */}
+      {/* Single 9:16 Video Player */}
       <div className="mt-8 sm:mt-10">
         <VideoPlayer
           src={landing.videoUrl}
-          title={landing.headline || 'Opening Video'}
+          title={landing.headline || 'Introduction Video'}
           isCompleted={hasFinishedVideo}
           onEnded={onVideoEnded}
         />
       </div>
 
-      {/* Strict Completion Gate below video */}
+      {/* Start Now Button (always clickable, scrolls smoothly to What's Next) */}
       <div className="mt-6 flex flex-col items-center gap-3">
         <button
           type="button"
-          disabled={!canStart}
-          onClick={onStart}
-          className={`inline-flex w-full max-w-[360px] items-center justify-center gap-2 rounded-full px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider transition-all sm:w-auto sm:min-w-[230px] sm:text-sm ${
-            canStart
-              ? 'cursor-pointer bg-gradient-to-b from-white via-rose-50 to-rose-200 text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] hover:brightness-105 active:scale-[0.99]'
-              : 'cursor-not-allowed border border-rose-300/20 bg-white/10 text-rose-100/50 backdrop-blur-xs'
+          onClick={handleStartNowClick}
+          className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[230px] sm:text-sm"
+        >
+          <span>{landing.startButtonLabel || 'Start Now'}</span>
+          <ArrowDown className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* What's Next Final Card with Links directly below Start Now */}
+      <div
+        id="whats-next"
+        ref={whatsNextRef}
+        className="mx-auto mt-10 max-w-xl scroll-mt-8 sm:mt-12"
+      >
+        <div
+          className={`rounded-2xl border p-6 text-center backdrop-blur-sm transition-all duration-500 sm:p-9 ${
+            highlightNextCard
+              ? 'border-rose-300/80 bg-[#150509]/95 shadow-[0_0_85px_-12px_rgba(244,63,94,0.65)] ring-2 ring-rose-300/50'
+              : 'border-rose-400/35 bg-[#120407]/90 shadow-[0_0_70px_-20px_rgba(244,63,94,0.42)]'
           }`}
         >
-          {!hasFinishedVideo ? (
-            <>
-              <Lock className="h-4 w-4" />
-              {landing.startButtonLabel || 'Start Now'}
-            </>
-          ) : (
-            <>
-              {landing.startButtonLabel || 'Start Now'}
-              <ArrowRight className="h-4 w-4" />
-            </>
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-rose-300/25 bg-rose-500/10">
+            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+          </div>
+
+          {finalScreen.eyebrow && (
+            <div className="mt-4 text-xs font-semibold uppercase tracking-wider text-rose-300">
+              {finalScreen.eyebrow}
+            </div>
           )}
-        </button>
 
-        <p className="text-center text-xs text-rose-200/60">
-          {moduleCount === 0
-            ? 'No modules are configured yet.'
-            : hasFinishedVideo
-              ? `Opening video complete — click ${landing.startButtonLabel || 'Start Now'} to begin.`
-              : 'Finish watching the introduction video above to unlock your modules.'}
-        </p>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            {finalScreen.headline}
+          </h2>
 
-        {hasCompletedFunnel && onJumpToFinal && (
-          <button
-            type="button"
-            onClick={onJumpToFinal}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-rose-300/30 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/25 hover:text-white"
-          >
-            Already completed onboarding — View Final Links
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        )}
+          {finalScreen.summary?.trim() && (
+            <div className="mx-auto mt-3 max-w-lg text-center">
+              <RichTextContent
+                paragraphs={finalScreen.summary
+                  .split(/\n{2,}/)
+                  .filter((block) => block.trim().length > 0)}
+                emptyMessage=""
+              />
+            </div>
+          )}
+
+          <div className="mt-7 space-y-3">
+            {finalScreen.redirectButtons.map((button) => {
+              const href = sanitizeExternalUrl(button.url);
+              return (
+                <a
+                  key={button.id}
+                  href={href}
+                  target={button.openInNewTab ? '_blank' : undefined}
+                  rel={button.openInNewTab ? 'noopener noreferrer' : undefined}
+                  className={`flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold transition ${
+                    VARIANT_CLASSES[button.variant] ?? VARIANT_CLASSES.outline
+                  }`}
+                >
+                  <span>{button.label}</span>
+                  {button.openInNewTab && (
+                    <ExternalLink className="h-4 w-4 opacity-75" />
+                  )}
+                </a>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );

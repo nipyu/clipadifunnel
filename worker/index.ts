@@ -16,7 +16,6 @@ interface Env {
 interface FunnelConfigShape {
   brand: Record<string, unknown>;
   landing: Record<string, unknown>;
-  modules: unknown[];
   finalScreen: Record<string, unknown>;
   admin?: {
     defaultPasscode?: string;
@@ -45,7 +44,6 @@ function isValidConfigShape(candidate: unknown): candidate is FunnelConfigShape 
       typeof cfg.brand === 'object' &&
       cfg.landing &&
       typeof cfg.landing === 'object' &&
-      Array.isArray(cfg.modules) &&
       cfg.finalScreen &&
       typeof cfg.finalScreen === 'object'
   );

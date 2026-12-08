@@ -1,93 +1,15 @@
 import { funnelConfig as defaultFunnelConfig } from '../config/funnelConfig';
 import type { FunnelConfig } from '../types/funnel';
 
-const STORAGE_KEY = 'clipadi_funnel_config_v2';
-const PROGRESS_STORAGE_KEY = 'clipadi_funnel_progress_v1';
+const STORAGE_KEY = 'clipadi_funnel_config_v3';
+const PROGRESS_STORAGE_KEY = 'clipadi_funnel_progress_v2';
 const ADMIN_SESSION_KEY = 'clipadi_admin_unlocked_v1';
 const ADMIN_PASSCODE_KEY = 'clipadi_admin_passcode_v1';
 const DEFAULT_WORKER_API = '/api/funnel-config';
 
-export type PersistedFunnelStep = 'landing' | 'module' | 'complete';
-
 export interface FunnelProgress {
-  step: PersistedFunnelStep;
-  hasFinishedOpeningVideo: boolean;
-  currentModuleIndex: number;
-  currentModuleId: string | null;
-  completedModuleIds: string[];
-  hasCompletedFunnel: boolean;
-}
-
-const DEFAULT_PROGRESS: FunnelProgress = {
-  step: 'landing',
-  hasFinishedOpeningVideo: false,
-  currentModuleIndex: 0,
-  currentModuleId: null,
-  completedModuleIds: [],
-  hasCompletedFunnel: false,
-};
-
-export function loadFunnelProgress(modules: { id: string }[]): FunnelProgress {
-  try {
-    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PROGRESS };
-    const parsed = JSON.parse(raw) as Partial<FunnelProgress>;
-
-    const step: PersistedFunnelStep =
-      parsed.step === 'module' || parsed.step === 'complete'
-        ? parsed.step
-        : 'landing';
-
-    const completedModuleIds = Array.isArray(parsed.completedModuleIds)
-      ? parsed.completedModuleIds.filter((id): id is string => typeof id === 'string')
-      : [];
-
-    let currentModuleIndex =
-      typeof parsed.currentModuleIndex === 'number' && parsed.currentModuleIndex >= 0
-        ? parsed.currentModuleIndex
-        : 0;
-
-    if (typeof parsed.currentModuleId === 'string') {
-      const foundIndex = modules.findIndex((m) => m.id === parsed.currentModuleId);
-      if (foundIndex >= 0) {
-        currentModuleIndex = foundIndex;
-      }
-    }
-
-    if (modules.length === 0 && step === 'module') {
-      currentModuleIndex = 0;
-    } else if (modules.length > 0 && currentModuleIndex >= modules.length) {
-      currentModuleIndex = modules.length - 1;
-    }
-
-    return {
-      step: modules.length === 0 && step === 'module' ? 'landing' : step,
-      hasFinishedOpeningVideo: Boolean(parsed.hasFinishedOpeningVideo),
-      currentModuleIndex,
-      currentModuleId: modules[currentModuleIndex]?.id ?? null,
-      completedModuleIds,
-      hasCompletedFunnel: Boolean(parsed.hasCompletedFunnel) || step === 'complete',
-    };
-  } catch {
-    return { ...DEFAULT_PROGRESS };
-  }
-}
-
-export function saveFunnelProgress(progress: FunnelProgress): void {
-  try {
-    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function clearFunnelProgress(): FunnelProgress {
-  try {
-    window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
-  return { ...DEFAULT_PROGRESS };
+  hasFinishedVideo: boolean;
+  videoUrl: string;
 }
 
 export interface RemoteFetchResult {
@@ -102,6 +24,33 @@ export interface RemoteSaveResult {
   message: string;
 }
 
+export function loadFunnelProgress(currentVideoUrl: string): boolean {
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as Partial<FunnelProgress>;
+    return Boolean(parsed.hasFinishedVideo && parsed.videoUrl === currentVideoUrl);
+  } catch {
+    return false;
+  }
+}
+
+export function saveFunnelProgress(progress: FunnelProgress): void {
+  try {
+    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearFunnelProgress(): void {
+  try {
+    window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function cloneConfig(config: FunnelConfig): FunnelConfig {
   return JSON.parse(JSON.stringify(config)) as FunnelConfig;
 }
@@ -114,7 +63,6 @@ export function isValidFunnelConfig(candidate: unknown): candidate is FunnelConf
       typeof cfg.brand.name === 'string' &&
       cfg.landing &&
       typeof cfg.landing.videoUrl === 'string' &&
-      Array.isArray(cfg.modules) &&
       cfg.finalScreen &&
       Array.isArray(cfg.finalScreen.redirectButtons)
   );
@@ -124,15 +72,35 @@ export function normalizeFunnelConfig(
   remote: FunnelConfig,
   preserveBlankPasscode = false
 ): FunnelConfig {
+  const defaults = cloneConfig(defaultFunnelConfig);
   return {
-    ...cloneConfig(defaultFunnelConfig),
-    ...remote,
+    brand: {
+      ...defaults.brand,
+      ...(remote.brand ?? {}),
+    },
+    landing: {
+      ...defaults.landing,
+      ...(remote.landing ?? {}),
+      showSocialProof:
+        typeof remote.landing?.showSocialProof === 'boolean'
+          ? remote.landing.showSocialProof
+          : defaults.landing.showSocialProof,
+      socialProofText:
+        remote.landing?.socialProofText || defaults.landing.socialProofText,
+    },
+    finalScreen: {
+      ...defaults.finalScreen,
+      ...(remote.finalScreen ?? {}),
+      redirectButtons: Array.isArray(remote.finalScreen?.redirectButtons)
+        ? remote.finalScreen.redirectButtons
+        : defaults.finalScreen.redirectButtons,
+    },
     admin: {
-      ...defaultFunnelConfig.admin,
+      ...defaults.admin,
       ...(remote.admin ?? {}),
       defaultPasscode: preserveBlankPasscode
         ? (remote.admin?.defaultPasscode ?? '')
-        : remote.admin?.defaultPasscode || defaultFunnelConfig.admin.defaultPasscode,
+        : remote.admin?.defaultPasscode || defaults.admin.defaultPasscode,
     },
   };
 }
@@ -252,7 +220,7 @@ export async function verifyAdminPasscode(
   }
   return {
     ok: false,
-    error: 'Incorrect passcode. Check VITE_ADMIN_PASSCODE or funnelConfig.ts.',
+    error: 'Incorrect passcode. Check ADMIN_PASSCODE or funnelConfig.ts.',
   };
 }
 
