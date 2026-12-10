@@ -24,6 +24,8 @@ export const funnelConfig: FunnelConfig = {
     startButtonSubtext:
       'It takes only 15-20 minutes of your life to unlock new money skill.',
     whatsNextHeading: "What's next ?",
+    whatsNextSubtext:
+      "Everything is free — you don't need to pay at any stage of making money here.",
     whatsNextSteps: [
       'Click below button',
       'Create account in the platform',

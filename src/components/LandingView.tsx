@@ -131,10 +131,15 @@ export function LandingView({
 
       {/* Text above What's next + 3 Step Cards + Watch Tutorials Now button */}
       <div className="mt-8 flex flex-col items-center">
-        {landing.startButtonSubtext?.trim() && (
-          <p className="max-w-lg text-center text-sm font-medium italic text-rose-100/85 sm:text-base">
-            {landing.startButtonSubtext}
-          </p>
+        {(landing.startButtonSubtext?.trim() || landing.whatsNextSubtext?.trim()) && (
+          <div className="max-w-xl text-center text-sm font-medium leading-snug text-rose-100/85 sm:text-base">
+            {landing.startButtonSubtext?.trim() && (
+              <p className="italic">{landing.startButtonSubtext}</p>
+            )}
+            {landing.whatsNextSubtext?.trim() && (
+              <p className="text-[11px] text-rose-100/65 sm:text-xs">{landing.whatsNextSubtext}</p>
+            )}
+          </div>
         )}
 
         {/* Heading: What's next ? */}
@@ -172,36 +177,58 @@ export function LandingView({
 
         {/* Watch Tutorials Now Button */}
         <div className="mt-7 flex w-full flex-col items-center gap-2.5">
-          {!hasFinishedVideo ? (
-            <button
-              type="button"
-              disabled
-              className="inline-flex w-full max-w-[360px] cursor-not-allowed items-center justify-center gap-2 rounded-full border border-rose-300/20 bg-white/10 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-rose-100/50 backdrop-blur-xs transition-all sm:w-auto sm:min-w-[260px] sm:text-sm"
-            >
-              <Lock className="h-4 w-4" />
-              {buttonLabel}
-            </button>
-          ) : buttonHref && buttonHref !== '#' ? (
-            <a
-              href={buttonHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={scrollToWhatsNext}
-              className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[260px] sm:text-sm"
-            >
-              <span>{buttonLabel}</span>
-              <ArrowRight className="h-4 w-4" />
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={handleStartNowClick}
-              className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[260px] sm:text-sm"
-            >
-              <span>{buttonLabel}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          )}
+          <div className="relative inline-flex w-full max-w-[360px] justify-center sm:w-auto sm:min-w-[260px]">
+            <span
+              aria-hidden="true"
+              className={`cta-glow-aura pointer-events-none absolute -inset-1 rounded-full bg-gradient-to-r from-rose-500 via-white/80 to-rose-400 blur-md transition-opacity duration-500 ${
+                hasFinishedVideo ? 'opacity-85' : 'opacity-25'
+              }`}
+            />
+
+            {(() => {
+              const unlockedClasses =
+                'relative z-10 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_28px_rgba(255,228,230,0.45)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[260px] sm:text-sm';
+
+              if (!hasFinishedVideo) {
+                return (
+                  <button
+                    type="button"
+                    disabled
+                    className="relative z-10 inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full border border-rose-300/25 bg-[#1a070b]/90 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-rose-100/55 backdrop-blur-xs transition-all sm:w-auto sm:min-w-[260px] sm:text-sm"
+                  >
+                    <Lock className="h-4 w-4" />
+                    {buttonLabel}
+                  </button>
+                );
+              }
+
+              if (buttonHref && buttonHref !== '#') {
+                return (
+                  <a
+                    href={buttonHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={scrollToWhatsNext}
+                    className={unlockedClasses}
+                  >
+                    <span>{buttonLabel}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                );
+              }
+
+              return (
+                <button
+                  type="button"
+                  onClick={handleStartNowClick}
+                  className={unlockedClasses}
+                >
+                  <span>{buttonLabel}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              );
+            })()}
+          </div>
 
           <p className="text-center text-[11px] text-rose-200/55">
             {hasFinishedVideo

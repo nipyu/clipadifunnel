@@ -626,6 +626,24 @@ export function AdminView({
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                What&apos;s Next Subtext
+              </label>
+              <input
+                type="text"
+                value={draft.landing.whatsNextSubtext ?? ''}
+                onChange={(e) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    landing: { ...prev.landing, whatsNextSubtext: e.target.value },
+                  }))
+                }
+                placeholder="Everything is free — you don't need to pay at any stage of making money here."
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
                 3 Step Cards (one per card)
               </label>
               <div className="mt-1.5 grid gap-2.5 sm:grid-cols-3">

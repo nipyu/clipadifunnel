@@ -16,6 +16,7 @@ export interface LandingConfig {
   startButtonUrl?: string;
   startButtonSubtext?: string;
   whatsNextHeading?: string;
+  whatsNextSubtext?: string;
   whatsNextSteps?: string[];
   tutorialGuideImageUrl?: string;
 }

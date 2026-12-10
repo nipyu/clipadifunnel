@@ -27,3 +27,39 @@
 .crimson-grain {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
 }
+
+@keyframes ctaGlowPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes ctaGlowSweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.cta-glow-aura {
+  background-size: 200% 200%;
+  animation:
+    ctaGlowPulse 2.8s ease-in-out infinite,
+    ctaGlowSweep 5s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-glow-aura {
+    animation: none;
+  }
+}
