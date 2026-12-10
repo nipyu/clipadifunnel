@@ -1,7 +1,7 @@
 import { funnelConfig as defaultFunnelConfig } from '../config/funnelConfig';
 import type { FunnelConfig } from '../types/funnel';
 
-const STORAGE_KEY = 'clipadi_funnel_config_v4';
+const STORAGE_KEY = 'clipadi_funnel_config_v5';
 const PROGRESS_STORAGE_KEY = 'clipadi_funnel_progress_v2';
 const ADMIN_SESSION_KEY = 'clipadi_admin_unlocked_v1';
 const ADMIN_PASSCODE_KEY = 'clipadi_admin_passcode_v1';
@@ -91,6 +91,15 @@ export function normalizeFunnelConfig(
         remote.landing?.startButtonUrl ?? defaults.landing.startButtonUrl,
       startButtonSubtext:
         remote.landing?.startButtonSubtext ?? defaults.landing.startButtonSubtext,
+      whatsNextHeading:
+        remote.landing?.whatsNextHeading ?? defaults.landing.whatsNextHeading,
+      whatsNextSteps:
+        Array.isArray(remote.landing?.whatsNextSteps) &&
+        remote.landing.whatsNextSteps.length > 0
+          ? remote.landing.whatsNextSteps
+          : defaults.landing.whatsNextSteps,
+      tutorialGuideImageUrl:
+        remote.landing?.tutorialGuideImageUrl ?? defaults.landing.tutorialGuideImageUrl,
     },
     finalScreen: {
       ...defaults.finalScreen,

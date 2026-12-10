@@ -15,6 +15,9 @@ export interface LandingConfig {
   startButtonLabel: string;
   startButtonUrl?: string;
   startButtonSubtext?: string;
+  whatsNextHeading?: string;
+  whatsNextSteps?: string[];
+  tutorialGuideImageUrl?: string;
 }
 
 export interface RedirectButton {

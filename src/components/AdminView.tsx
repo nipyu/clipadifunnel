@@ -590,7 +590,7 @@ export function AdminView({
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
-                Tagline Below Button
+                Text Above What&apos;s Next (Italics)
               </label>
               <input
                 type="text"
@@ -602,6 +602,76 @@ export function AdminView({
                   }))
                 }
                 placeholder="It takes only 15-20 minutes of your life to unlock new money skill."
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                What&apos;s Next Heading
+              </label>
+              <input
+                type="text"
+                value={draft.landing.whatsNextHeading ?? ''}
+                onChange={(e) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    landing: { ...prev.landing, whatsNextHeading: e.target.value },
+                  }))
+                }
+                placeholder="What's next ?"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                3 Step Cards (one per card)
+              </label>
+              <div className="mt-1.5 grid gap-2.5 sm:grid-cols-3">
+                {[0, 1, 2].map((stepIdx) => (
+                  <input
+                    key={stepIdx}
+                    type="text"
+                    value={draft.landing.whatsNextSteps?.[stepIdx] ?? ''}
+                    onChange={(e) => {
+                      const current = draft.landing.whatsNextSteps ?? [
+                        'Click below button',
+                        'Create account in the platform',
+                        'Go to Tutorials tab',
+                      ];
+                      const nextSteps = [0, 1, 2].map((i) =>
+                        i === stepIdx ? e.target.value : (current[i] ?? '')
+                      );
+                      updateDraft((prev) => ({
+                        ...prev,
+                        landing: { ...prev.landing, whatsNextSteps: nextSteps },
+                      }));
+                    }}
+                    placeholder={`Step ${stepIdx + 1}`}
+                    className="w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2.5 text-sm text-white placeholder:text-rose-200/35 focus:border-rose-400/70 focus:outline-none"
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                Tutorial Screenshot Image URL (below button)
+              </label>
+              <input
+                type="text"
+                value={draft.landing.tutorialGuideImageUrl ?? ''}
+                onChange={(e) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    landing: {
+                      ...prev.landing,
+                      tutorialGuideImageUrl: e.target.value,
+                    },
+                  }))
+                }
+                placeholder="/tutorial-guide.jpg"
                 className={INPUT_CLASS}
               />
             </div>

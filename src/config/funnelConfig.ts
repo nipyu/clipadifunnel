@@ -23,6 +23,13 @@ export const funnelConfig: FunnelConfig = {
     startButtonUrl: 'https://clipadi.com/signup?ref=J6PB8PKW&role=CLIPPER',
     startButtonSubtext:
       'It takes only 15-20 minutes of your life to unlock new money skill.',
+    whatsNextHeading: "What's next ?",
+    whatsNextSteps: [
+      'Click below button',
+      'Create account in the platform',
+      'Go to Tutorials tab',
+    ],
+    tutorialGuideImageUrl: '/tutorial-guide.jpg',
   },
   finalScreen: {
     eyebrow: "What's Next",

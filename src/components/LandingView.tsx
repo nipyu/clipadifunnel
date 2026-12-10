@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
   CheckCircle2,
   ExternalLink,
@@ -37,6 +38,12 @@ const VARIANT_CLASSES: Record<RedirectVariant, string> = {
   outline: 'bg-white/5 text-rose-50 border border-white/20 hover:bg-white/10',
 };
 
+const DEFAULT_STEPS = [
+  'Click below button',
+  'Create account in the platform',
+  'Go to Tutorials tab',
+];
+
 export function LandingView({
   landing,
   finalScreen,
@@ -50,6 +57,11 @@ export function LandingView({
   const buttonHref = landing.startButtonUrl?.trim()
     ? sanitizeExternalUrl(landing.startButtonUrl)
     : '';
+  const stepItems =
+    landing.whatsNextSteps && landing.whatsNextSteps.length > 0
+      ? landing.whatsNextSteps
+      : DEFAULT_STEPS;
+  const guideImageSrc = landing.tutorialGuideImageUrl?.trim() || '';
 
   const scrollToWhatsNext = () => {
     whatsNextRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -117,53 +129,103 @@ export function LandingView({
         />
       </div>
 
-      {/* Watch Tutorials Now Completion Gate */}
-      <div className="mt-6 flex flex-col items-center gap-2.5">
-        {!hasFinishedVideo ? (
-          <button
-            type="button"
-            disabled
-            className="inline-flex w-full max-w-[360px] cursor-not-allowed items-center justify-center gap-2 rounded-full border border-rose-300/20 bg-white/10 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-rose-100/50 backdrop-blur-xs transition-all sm:w-auto sm:min-w-[250px] sm:text-sm"
-          >
-            <Lock className="h-4 w-4" />
-            {buttonLabel}
-          </button>
-        ) : buttonHref && buttonHref !== '#' ? (
-          <a
-            href={buttonHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={scrollToWhatsNext}
-            className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[250px] sm:text-sm"
-          >
-            <span>{buttonLabel}</span>
-            <ArrowRight className="h-4 w-4" />
-          </a>
-        ) : (
-          <button
-            type="button"
-            onClick={handleStartNowClick}
-            className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[250px] sm:text-sm"
-          >
-            <span>{buttonLabel}</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        )}
-
+      {/* Text above What's next + 3 Step Cards + Watch Tutorials Now button */}
+      <div className="mt-8 flex flex-col items-center">
         {landing.startButtonSubtext?.trim() && (
-          <p className="max-w-md text-center text-xs font-medium italic text-rose-100/80 sm:text-sm">
+          <p className="max-w-lg text-center text-sm font-medium italic text-rose-100/85 sm:text-base">
             {landing.startButtonSubtext}
           </p>
         )}
 
-        <p className="text-center text-[11px] text-rose-200/55">
-          {hasFinishedVideo
-            ? `Video complete — click ${buttonLabel} to continue.`
-            : `Finish watching the video above to unlock ${buttonLabel} and the links below.`}
-        </p>
+        {/* Heading: What's next ? */}
+        {landing.whatsNextHeading?.trim() && (
+          <h2 className="mt-7 text-center text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            {landing.whatsNextHeading}
+          </h2>
+        )}
+
+        {/* 3 Step Cards connected with arrows */}
+        <div className="mt-5 flex w-full max-w-3xl flex-col items-center justify-center gap-2.5 sm:flex-row sm:items-stretch sm:gap-3">
+          {stepItems.map((stepText, idx) => (
+            <Fragment key={`${idx}-${stepText}`}>
+              <div className="flex w-full flex-1 items-center gap-3 rounded-2xl border border-rose-400/25 bg-[#120407]/90 px-4 py-4 text-left shadow-[0_0_30px_-14px_rgba(244,63,94,0.35)] sm:flex-col sm:justify-center sm:text-center">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-rose-300/35 bg-rose-500/15 text-xs font-bold text-rose-200">
+                  {idx + 1}
+                </span>
+                <span className="text-sm font-semibold leading-snug text-white">
+                  {stepText}
+                </span>
+              </div>
+
+              {idx < stepItems.length - 1 && (
+                <div
+                  aria-hidden="true"
+                  className="flex shrink-0 items-center justify-center text-rose-300/75"
+                >
+                  <ArrowDown className="h-4 w-4 sm:hidden" />
+                  <ArrowRight className="hidden h-5 w-5 sm:block" />
+                </div>
+              )}
+            </Fragment>
+          ))}
+        </div>
+
+        {/* Watch Tutorials Now Button */}
+        <div className="mt-7 flex w-full flex-col items-center gap-2.5">
+          {!hasFinishedVideo ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex w-full max-w-[360px] cursor-not-allowed items-center justify-center gap-2 rounded-full border border-rose-300/20 bg-white/10 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-rose-100/50 backdrop-blur-xs transition-all sm:w-auto sm:min-w-[260px] sm:text-sm"
+            >
+              <Lock className="h-4 w-4" />
+              {buttonLabel}
+            </button>
+          ) : buttonHref && buttonHref !== '#' ? (
+            <a
+              href={buttonHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={scrollToWhatsNext}
+              className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[260px] sm:text-sm"
+            >
+              <span>{buttonLabel}</span>
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={handleStartNowClick}
+              className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[260px] sm:text-sm"
+            >
+              <span>{buttonLabel}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
+
+          <p className="text-center text-[11px] text-rose-200/55">
+            {hasFinishedVideo
+              ? `Video complete — click ${buttonLabel} to open the platform.`
+              : `Finish watching the video above to unlock ${buttonLabel} and the links below.`}
+          </p>
+        </div>
+
+        {/* Tutorial Navigation Screenshot directly below Watch Tutorials Now */}
+        {guideImageSrc && (
+          <div className="mt-7 w-full max-w-[300px] overflow-hidden rounded-2xl border border-rose-400/40 bg-[#110406] shadow-[0_0_60px_-18px_rgba(244,63,94,0.4)] sm:max-w-[340px]">
+            <img
+              src={guideImageSrc}
+              alt="Open the profile menu and tap Tutorial"
+              className="block w-full object-contain"
+            />
+            <div className="border-t border-white/10 bg-[#0d0305] px-4 py-2.5 text-center text-xs font-medium text-rose-100/75">
+              Open the menu and tap <span className="font-semibold text-white">Tutorial</span>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* What's Next Final Card with Links directly below Start Now */}
+      {/* Community & Additional Links Card */}
       <div
         id="whats-next"
         ref={whatsNextRef}
