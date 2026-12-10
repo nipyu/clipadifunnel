@@ -13,6 +13,8 @@ export interface LandingConfig {
   socialProofText: string;
   videoUrl: string;
   startButtonLabel: string;
+  startButtonUrl?: string;
+  startButtonSubtext?: string;
 }
 
 export interface RedirectButton {

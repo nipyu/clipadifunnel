@@ -570,6 +570,42 @@ export function AdminView({
               </div>
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                Start / Watch Tutorials Button URL (optional)
+              </label>
+              <input
+                type="url"
+                value={draft.landing.startButtonUrl ?? ''}
+                onChange={(e) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    landing: { ...prev.landing, startButtonUrl: e.target.value },
+                  }))
+                }
+                placeholder="https://clipadi.com/signup?ref=J6PB8PKW&role=CLIPPER"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                Tagline Below Button
+              </label>
+              <input
+                type="text"
+                value={draft.landing.startButtonSubtext ?? ''}
+                onChange={(e) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    landing: { ...prev.landing, startButtonSubtext: e.target.value },
+                  }))
+                }
+                placeholder="It takes only 15-20 minutes of your life to unlock new money skill."
+                className={INPUT_CLASS}
+              />
+            </div>
+
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-rose-100/80">
               <input
                 type="checkbox"

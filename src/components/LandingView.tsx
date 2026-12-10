@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  ArrowDown,
+  ArrowRight,
   CheckCircle2,
   ExternalLink,
   Lock,
@@ -46,11 +46,20 @@ export function LandingView({
   const whatsNextRef = useRef<HTMLDivElement | null>(null);
   const [highlightNextCard, setHighlightNextCard] = useState(false);
 
-  const handleStartNowClick = () => {
-    if (!hasFinishedVideo) return;
+  const buttonLabel = landing.startButtonLabel || 'Watch Tutorials Now';
+  const buttonHref = landing.startButtonUrl?.trim()
+    ? sanitizeExternalUrl(landing.startButtonUrl)
+    : '';
+
+  const scrollToWhatsNext = () => {
     whatsNextRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setHighlightNextCard(true);
     window.setTimeout(() => setHighlightNextCard(false), 1400);
+  };
+
+  const handleStartNowClick = () => {
+    if (!hasFinishedVideo) return;
+    scrollToWhatsNext();
   };
 
   return (
@@ -108,35 +117,49 @@ export function LandingView({
         />
       </div>
 
-      {/* Start Now Completion Gate */}
-      <div className="mt-6 flex flex-col items-center gap-3">
-        <button
-          type="button"
-          disabled={!hasFinishedVideo}
-          onClick={handleStartNowClick}
-          className={`inline-flex w-full max-w-[360px] items-center justify-center gap-2 rounded-full px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider transition-all sm:w-auto sm:min-w-[230px] sm:text-sm ${
-            hasFinishedVideo
-              ? 'cursor-pointer bg-gradient-to-b from-white via-rose-50 to-rose-200 text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] hover:brightness-105 active:scale-[0.99]'
-              : 'cursor-not-allowed border border-rose-300/20 bg-white/10 text-rose-100/50 backdrop-blur-xs'
-          }`}
-        >
-          {!hasFinishedVideo ? (
-            <>
-              <Lock className="h-4 w-4" />
-              {landing.startButtonLabel || 'Start Now'}
-            </>
-          ) : (
-            <>
-              {landing.startButtonLabel || 'Start Now'}
-              <ArrowDown className="h-4 w-4" />
-            </>
-          )}
-        </button>
+      {/* Watch Tutorials Now Completion Gate */}
+      <div className="mt-6 flex flex-col items-center gap-2.5">
+        {!hasFinishedVideo ? (
+          <button
+            type="button"
+            disabled
+            className="inline-flex w-full max-w-[360px] cursor-not-allowed items-center justify-center gap-2 rounded-full border border-rose-300/20 bg-white/10 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-rose-100/50 backdrop-blur-xs transition-all sm:w-auto sm:min-w-[250px] sm:text-sm"
+          >
+            <Lock className="h-4 w-4" />
+            {buttonLabel}
+          </button>
+        ) : buttonHref && buttonHref !== '#' ? (
+          <a
+            href={buttonHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={scrollToWhatsNext}
+            className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[250px] sm:text-sm"
+          >
+            <span>{buttonLabel}</span>
+            <ArrowRight className="h-4 w-4" />
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={handleStartNowClick}
+            className="inline-flex w-full max-w-[360px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white via-rose-50 to-rose-200 px-8 py-3.5 text-xs font-extrabold uppercase tracking-wider text-neutral-950 shadow-[0_0_32px_rgba(255,205,210,0.42)] transition-all hover:brightness-105 active:scale-[0.99] sm:w-auto sm:min-w-[250px] sm:text-sm"
+          >
+            <span>{buttonLabel}</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        )}
 
-        <p className="text-center text-xs text-rose-200/60">
+        {landing.startButtonSubtext?.trim() && (
+          <p className="max-w-md text-center text-xs font-medium italic text-rose-100/80 sm:text-sm">
+            {landing.startButtonSubtext}
+          </p>
+        )}
+
+        <p className="text-center text-[11px] text-rose-200/55">
           {hasFinishedVideo
-            ? `Video complete — click ${landing.startButtonLabel || 'Start Now'} to jump to your next steps below.`
-            : 'Finish watching the video above to unlock Start Now and the links below.'}
+            ? `Video complete — click ${buttonLabel} to continue.`
+            : `Finish watching the video above to unlock ${buttonLabel} and the links below.`}
         </p>
       </div>
 

@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { AlertTriangle, CheckCircle2, Play, RefreshCw, VideoOff } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Play,
+  RefreshCw,
+  VideoOff,
+} from 'lucide-react';
 import { validateVideoUrl } from '../utils/videoUrl';
 
 interface VideoPlayerProps {
@@ -8,6 +15,19 @@ interface VideoPlayerProps {
   isCompleted: boolean;
   onEnded: () => void;
   videoRef?: RefObject<HTMLVideoElement | null>;
+}
+
+function formatTime(totalSeconds: number): string {
+  const safe = Math.max(0, Math.ceil(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  if (hours > 0) {
+    return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+  }
+  return `${minutes}:${pad(seconds)}`;
 }
 
 export function VideoPlayer({
@@ -23,13 +43,37 @@ export function VideoPlayer({
   const [hasLoadError, setHasLoadError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [duration, setDuration] = useState<number | null>(null);
+  const [currentTime, setCurrentTime] = useState(0);
 
   const validation = validateVideoUrl(src);
 
   useEffect(() => {
     setHasLoadError(false);
     setIsPlaying(false);
+    setDuration(null);
+    setCurrentTime(0);
   }, [src, retryCount]);
+
+  // Smooth 60fps progress updates while the video is playing
+  useEffect(() => {
+    if (!isPlaying) return;
+    let rafId = 0;
+
+    const syncTime = () => {
+      const el = activeVideoRef.current;
+      if (el) {
+        if (Number.isFinite(el.duration) && el.duration > 0) {
+          setDuration(el.duration);
+        }
+        setCurrentTime(el.currentTime);
+      }
+      rafId = window.requestAnimationFrame(syncTime);
+    };
+
+    rafId = window.requestAnimationFrame(syncTime);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPlaying, activeVideoRef]);
 
   const showConfigError = !validation.isValid;
   const showPlaybackError = validation.isValid && hasLoadError;
@@ -41,6 +85,20 @@ export function VideoPlayer({
       // Native controls remain available if autoplay gesture fails
     });
   };
+
+  const syncMetadata = (el: HTMLVideoElement) => {
+    if (Number.isFinite(el.duration) && el.duration > 0) {
+      setDuration(el.duration);
+    }
+    setCurrentTime(el.currentTime || 0);
+  };
+
+  const remainingSeconds =
+    duration !== null ? Math.max(0, duration - currentTime) : null;
+  const remainingPercent =
+    duration !== null && duration > 0
+      ? Math.max(0, Math.min(100, ((duration - currentTime) / duration) * 100))
+      : 100;
 
   return (
     <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-2xl border border-rose-400/50 bg-[#110406] shadow-[0_0_80px_-16px_rgba(244,63,94,0.42)] sm:max-w-[390px]">
@@ -93,10 +151,17 @@ export function VideoPlayer({
               controls
               playsInline
               preload="metadata"
+              onLoadedMetadata={(e) => syncMetadata(e.currentTarget)}
+              onDurationChange={(e) => syncMetadata(e.currentTarget)}
+              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onSeeked={(e) => setCurrentTime(e.currentTarget.currentTime)}
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
-              onEnded={() => {
+              onEnded={(e) => {
                 setIsPlaying(false);
+                if (Number.isFinite(e.currentTarget.duration)) {
+                  setCurrentTime(e.currentTarget.duration);
+                }
                 onEnded();
               }}
               onError={() => setHasLoadError(true)}
@@ -119,16 +184,61 @@ export function VideoPlayer({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0d0305] px-4 py-2.5 text-xs">
-        <span className="font-medium text-rose-100/65">9:16 Player</span>
-        {isCompleted ? (
-          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Completed
-          </span>
-        ) : (
-          <span className="text-rose-100/55">Watch to the end to unlock the next step</span>
-        )}
+      {/* Countdown Timer & Backward Bar */}
+      <div className="border-t border-white/10 bg-[#0d0305] px-4 py-3 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          {isCompleted ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Unlocked
+              </span>
+              <span className="tabular-nums font-semibold text-emerald-300">
+                0:00 remaining
+              </span>
+            </>
+          ) : remainingSeconds !== null ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 font-medium text-rose-100/75">
+                {isPlaying ? (
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" />
+                ) : (
+                  <Clock className="h-3.5 w-3.5 text-rose-300/80" />
+                )}
+                {isPlaying ? 'Unlocking in' : 'Watch to unlock'}
+              </span>
+              <span className="tabular-nums text-sm font-bold text-white">
+                {formatTime(remainingSeconds)}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="font-medium text-rose-100/65">9:16 Player</span>
+              <span className="text-rose-100/55">
+                Watch to the end to unlock the next step
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Backward Countdown Bar */}
+        <div
+          className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+          role="progressbar"
+          aria-label="Remaining video time"
+          aria-valuenow={isCompleted ? 0 : Math.round(remainingPercent)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className={`h-full rounded-full transition-[width] duration-150 ease-linear ${
+              isCompleted
+                ? 'bg-emerald-400'
+                : 'bg-gradient-to-r from-rose-500 via-red-400 to-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.65)]'
+            }`}
+            style={{ width: `${isCompleted ? 0 : remainingPercent}%` }}
+          />
+        </div>
       </div>
     </div>
   );

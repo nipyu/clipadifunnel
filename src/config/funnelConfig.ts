@@ -19,7 +19,10 @@ export const funnelConfig: FunnelConfig = {
     showSocialProof: true,
     socialProofText: 'Clipper onboarding • 1 quick video',
     videoUrl: 'https://pub-6eec5da348284daea52cce8ac15e26db.r2.dev/Intro.mp4',
-    startButtonLabel: 'Start Now',
+    startButtonLabel: 'Watch Tutorials Now',
+    startButtonUrl: 'https://clipadi.com/signup?ref=J6PB8PKW&role=CLIPPER',
+    startButtonSubtext:
+      'It takes only 15-20 minutes of your life to unlock new money skill.',
   },
   finalScreen: {
     eyebrow: "What's Next",

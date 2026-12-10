@@ -1,7 +1,7 @@
 import { funnelConfig as defaultFunnelConfig } from '../config/funnelConfig';
 import type { FunnelConfig } from '../types/funnel';
 
-const STORAGE_KEY = 'clipadi_funnel_config_v3';
+const STORAGE_KEY = 'clipadi_funnel_config_v4';
 const PROGRESS_STORAGE_KEY = 'clipadi_funnel_progress_v2';
 const ADMIN_SESSION_KEY = 'clipadi_admin_unlocked_v1';
 const ADMIN_PASSCODE_KEY = 'clipadi_admin_passcode_v1';
@@ -87,6 +87,10 @@ export function normalizeFunnelConfig(
           : defaults.landing.showSocialProof,
       socialProofText:
         remote.landing?.socialProofText || defaults.landing.socialProofText,
+      startButtonUrl:
+        remote.landing?.startButtonUrl ?? defaults.landing.startButtonUrl,
+      startButtonSubtext:
+        remote.landing?.startButtonSubtext ?? defaults.landing.startButtonSubtext,
     },
     finalScreen: {
       ...defaults.finalScreen,
