@@ -39,6 +39,7 @@ export function VideoPlayer({
 }: VideoPlayerProps) {
   const internalVideoRef = useRef<HTMLVideoElement | null>(null);
   const activeVideoRef = externalVideoRef ?? internalVideoRef;
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   const [hasLoadError, setHasLoadError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
@@ -48,11 +49,27 @@ export function VideoPlayer({
 
   const validation = validateVideoUrl(src);
 
+  const updateProgressBarDom = (time: number, total: number | null) => {
+    const bar = progressBarRef.current;
+    if (!bar) return;
+    if (isCompleted) {
+      bar.style.transform = 'scaleX(0)';
+      return;
+    }
+    if (total !== null && total > 0) {
+      const ratio = Math.max(0, Math.min(1, (total - time) / total));
+      bar.style.transform = `scaleX(${ratio})`;
+    } else {
+      bar.style.transform = 'scaleX(1)';
+    }
+  };
+
   useEffect(() => {
     setHasLoadError(false);
     setIsPlaying(false);
     setDuration(null);
     setCurrentTime(0);
+    updateProgressBarDom(0, null);
   }, [src, retryCount]);
 
   // Smooth 60fps progress updates while the video is playing
@@ -63,17 +80,20 @@ export function VideoPlayer({
     const syncTime = () => {
       const el = activeVideoRef.current;
       if (el) {
-        if (Number.isFinite(el.duration) && el.duration > 0) {
-          setDuration(el.duration);
+        const nextDuration =
+          Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duration;
+        if (nextDuration !== duration && nextDuration !== null) {
+          setDuration(nextDuration);
         }
         setCurrentTime(el.currentTime);
+        updateProgressBarDom(el.currentTime, nextDuration);
       }
       rafId = window.requestAnimationFrame(syncTime);
     };
 
     rafId = window.requestAnimationFrame(syncTime);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isPlaying, activeVideoRef]);
+  }, [isPlaying, activeVideoRef, duration, isCompleted]);
 
   const showConfigError = !validation.isValid;
   const showPlaybackError = validation.isValid && hasLoadError;
@@ -87,10 +107,14 @@ export function VideoPlayer({
   };
 
   const syncMetadata = (el: HTMLVideoElement) => {
-    if (Number.isFinite(el.duration) && el.duration > 0) {
-      setDuration(el.duration);
+    const nextDuration =
+      Number.isFinite(el.duration) && el.duration > 0 ? el.duration : null;
+    if (nextDuration !== null) {
+      setDuration(nextDuration);
     }
-    setCurrentTime(el.currentTime || 0);
+    const nextTime = el.currentTime || 0;
+    setCurrentTime(nextTime);
+    updateProgressBarDom(nextTime, nextDuration ?? duration);
   };
 
   const remainingSeconds =
@@ -153,9 +177,16 @@ export function VideoPlayer({
               preload="metadata"
               onLoadedMetadata={(e) => syncMetadata(e.currentTarget)}
               onDurationChange={(e) => syncMetadata(e.currentTarget)}
-              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-              onSeeked={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onTimeUpdate={(e) => {
+                setCurrentTime(e.currentTarget.currentTime);
+                updateProgressBarDom(e.currentTarget.currentTime, duration);
+              }}
+              onSeeked={(e) => {
+                setCurrentTime(e.currentTarget.currentTime);
+                updateProgressBarDom(e.currentTarget.currentTime, duration);
+              }}
               onPlay={() => setIsPlaying(true)}
+              onPlaying={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
               onEnded={(e) => {
                 setIsPlaying(false);
@@ -231,12 +262,15 @@ export function VideoPlayer({
           aria-valuemax={100}
         >
           <div
-            className={`h-full rounded-full transition-[width] duration-150 ease-linear ${
+            ref={progressBarRef}
+            className={`h-full w-full origin-left will-change-transform rounded-full ${
               isCompleted
                 ? 'bg-emerald-400'
                 : 'bg-gradient-to-r from-rose-500 via-red-400 to-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.65)]'
             }`}
-            style={{ width: `${isCompleted ? 0 : remainingPercent}%` }}
+            style={{
+              transform: `scaleX(${isCompleted ? 0 : remainingPercent / 100})`,
+            }}
           />
         </div>
       </div>
