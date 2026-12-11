@@ -28,6 +28,7 @@ import {
   verifyAdminPasscode,
 } from '../utils/configPersistence';
 import { validateVideoUrl } from '../utils/videoUrl';
+import { AnalyticsPanel } from './AnalyticsPanel';
 import { ConfigExportModal } from './ConfigExportModal';
 import { RichParagraphEditor } from './RichParagraphEditor';
 
@@ -40,10 +41,10 @@ interface AdminViewProps {
   onBackToFunnel: () => void;
 }
 
-type AdminTab = 'landing' | 'next' | 'sync';
+type AdminTab = 'analytics' | 'landing' | 'next' | 'sync';
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2.5 text-sm text-white placeholder:text-rose-200/35 focus:border-rose-400/70 focus:outline-none';
+  'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none';
 
 function VideoUrlField({
   label,
@@ -60,14 +61,14 @@ function VideoUrlField({
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+        <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
           {label}
         </label>
         {value.trim() && validation.isValid && (
           <button
             type="button"
             onClick={() => setShowPreview((prev) => !prev)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-rose-200/80 hover:text-white"
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900"
           >
             <Eye className="h-3.5 w-3.5" />
             {showPreview ? 'Hide preview' : 'Preview 9:16'}
@@ -87,8 +88,8 @@ function VideoUrlField({
         <div
           className={`mt-2 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
             validation.level === 'error'
-              ? 'border-rose-400/35 bg-rose-500/15 text-rose-200'
-              : 'border-amber-400/30 bg-amber-500/10 text-amber-200'
+              ? 'border-rose-200 bg-rose-50 text-rose-700'
+              : 'border-amber-200 bg-amber-50 text-amber-800'
           }`}
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -97,7 +98,7 @@ function VideoUrlField({
       )}
 
       {showPreview && validation.isValid && (
-        <div className="mx-auto mt-3 aspect-[9/16] max-w-[280px] overflow-hidden rounded-xl border border-rose-400/40 bg-black">
+        <div className="mx-auto mt-3 aspect-[9/16] max-w-[280px] overflow-hidden rounded-xl border border-slate-200 bg-black">
           <video
             src={value}
             controls
@@ -134,7 +135,7 @@ export function AdminView({
   const [isVerifying, setIsVerifying] = useState(false);
 
   const [draft, setDraft] = useState<FunnelConfig>(() => cloneConfig(config));
-  const [activeTab, setActiveTab] = useState<AdminTab>('landing');
+  const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
   const [isDirty, setIsDirty] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'warning' | 'error';
@@ -150,6 +151,7 @@ export function AdminView({
   }, [config, isDirty]);
 
   const effectiveApiEndpoint = getEffectiveApiEndpoint(draft);
+  const activePasscode = getSessionAdminPasscode(config);
 
   const updateDraft = (updater: (prev: FunnelConfig) => FunnelConfig) => {
     setDraft((prev) => updater(prev));
@@ -183,7 +185,6 @@ export function AdminView({
   const handleSaveGlobally = async () => {
     setIsSaving(true);
     setStatusMessage(null);
-    const activePasscode = getSessionAdminPasscode(config);
 
     try {
       const result = await pushRemoteConfig(
@@ -266,22 +267,22 @@ export function AdminView({
   if (!isUnlocked) {
     return (
       <section className="mx-auto max-w-md px-4 py-14 sm:px-6">
-        <div className="rounded-2xl border border-rose-400/25 bg-[#120407]/90 p-6 shadow-[0_0_60px_-20px_rgba(244,63,94,0.35)] backdrop-blur-sm sm:p-8">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-rose-300/25 bg-rose-500/15 text-rose-200">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700">
             <Lock className="h-5 w-5" />
           </div>
-          <h1 className="mt-4 text-center text-xl font-bold text-white">
+          <h1 className="mt-4 text-center text-xl font-bold text-slate-900">
             Admin Access
           </h1>
-          <p className="mt-1.5 text-center text-xs leading-relaxed text-rose-100/65">
-            Enter your admin passcode to edit landing page text, video, and What&apos;s Next buttons.
+          <p className="mt-1.5 text-center text-xs leading-relaxed text-slate-500">
+            Enter your admin passcode to view analytics and edit landing page content.
           </p>
 
           <form onSubmit={(e) => void handleUnlock(e)} className="mt-6 space-y-4">
             <div>
               <label
                 htmlFor="admin-passcode"
-                className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75"
+                className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
               >
                 Passcode
               </label>
@@ -297,23 +298,23 @@ export function AdminView({
             </div>
 
             {passcodeError && (
-              <p className="text-xs font-medium text-rose-300">{passcodeError}</p>
+              <p className="text-xs font-medium text-rose-600">{passcodeError}</p>
             )}
 
             <button
               type="submit"
               disabled={isVerifying}
-              className="w-full rounded-full bg-gradient-to-b from-white to-rose-200 px-4 py-2.5 text-sm font-bold text-neutral-950 shadow-[0_0_25px_rgba(255,205,210,0.3)] transition hover:brightness-105 disabled:opacity-60"
+              className="w-full rounded-full bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
             >
               {isVerifying ? 'Verifying...' : 'Unlock Admin'}
             </button>
           </form>
 
-          <div className="mt-5 border-t border-white/10 pt-4 text-center">
+          <div className="mt-5 border-t border-slate-100 pt-4 text-center">
             <button
               type="button"
               onClick={onBackToFunnel}
-              className="text-xs font-medium text-rose-200/65 hover:text-white"
+              className="text-xs font-medium text-slate-500 hover:text-slate-900"
             >
               Return to funnel
             </button>
@@ -326,36 +327,36 @@ export function AdminView({
   return (
     <section className="mx-auto max-w-4xl px-4 py-7 sm:px-6 sm:py-10">
       {/* Top Toolbar */}
-      <div className="rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-lg backdrop-blur-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-white">
+              <h1 className="text-xl font-bold tracking-tight text-slate-900">
                 Landing Page Admin
               </h1>
               {globalSyncStatus === 'kv_ready' && (
-                <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                   Global KV active
                 </span>
               )}
               {globalSyncStatus === 'kv_unbound' && (
-                <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
                   Bind FUNNEL_KV in Cloudflare
                 </span>
               )}
               {isDirty && (
-                <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
                   Unsaved edits
                 </span>
               )}
               {!isDirty && hasLocalOverride && (
-                <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-rose-100/80">
+                <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
                   Local browser preview
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-rose-100/65">
-              Customize your landing page text, 9:16 video, Start Now button, and What&apos;s Next links. Click <strong>Save Globally</strong> to update for everyone.
+            <p className="mt-1 text-xs text-slate-500">
+              Monitor visitor &amp; click analytics or customize your landing page text, 9:16 video, and action links. Click <strong>Save Globally</strong> to publish to everyone.
             </p>
           </div>
 
@@ -364,7 +365,7 @@ export function AdminView({
               type="button"
               disabled={isSaving}
               onClick={() => void handleSaveGlobally()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-white to-rose-200 px-4 py-2 text-xs font-bold text-neutral-950 transition hover:brightness-105 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
             >
               <CloudUpload className="h-3.5 w-3.5" />
               {isSaving ? 'Saving...' : 'Save Globally'}
@@ -373,7 +374,7 @@ export function AdminView({
             <button
               type="button"
               onClick={() => setShowExportModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               <Code2 className="h-3.5 w-3.5" />
               Export Config
@@ -382,7 +383,7 @@ export function AdminView({
             <button
               type="button"
               onClick={handleLock}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-rose-100/80 transition hover:bg-white/10 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
               title="Lock Admin"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -395,10 +396,10 @@ export function AdminView({
           <div
             className={`mt-4 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
               statusMessage.type === 'success'
-                ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                 : statusMessage.type === 'warning'
-                  ? 'border-amber-400/30 bg-amber-500/15 text-amber-200'
-                  : 'border-rose-400/35 bg-rose-500/15 text-rose-200'
+                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                  : 'border-rose-200 bg-rose-50 text-rose-700'
             }`}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -407,9 +408,10 @@ export function AdminView({
         )}
 
         {/* Section Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4">
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
           {(
             [
+              { id: 'analytics', label: 'Analytics' },
               { id: 'landing', label: 'Landing & Video' },
               {
                 id: 'next',
@@ -424,8 +426,8 @@ export function AdminView({
               onClick={() => setActiveTab(tab.id)}
               className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
                 activeTab === tab.id
-                  ? 'bg-gradient-to-b from-white to-rose-200 text-neutral-950'
-                  : 'border border-white/15 bg-white/5 text-rose-100/75 hover:bg-white/10 hover:text-white'
+                  ? 'bg-slate-900 text-white'
+                  : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               {tab.label}
@@ -434,14 +436,24 @@ export function AdminView({
         </div>
       </div>
 
+      {/* Tab Content: Analytics */}
+      {activeTab === 'analytics' && (
+        <AnalyticsPanel
+          passcode={activePasscode}
+          redirectButtons={draft.finalScreen.redirectButtons}
+        />
+      )}
+
       {/* Tab Content: Landing & Video */}
       {activeTab === 'landing' && (
         <div className="mt-6 space-y-6">
-          <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
-            <h2 className="text-sm font-semibold text-white">Brand Header &amp; Profile Icon</h2>
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Brand Header &amp; Profile Icon
+            </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                   Brand Name
                 </label>
                 <input
@@ -458,7 +470,7 @@ export function AdminView({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                   Tagline
                 </label>
                 <input
@@ -476,7 +488,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Logo / Profile Image URL
               </label>
               <input
@@ -494,13 +506,13 @@ export function AdminView({
             </div>
           </div>
 
-          <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
-            <h2 className="text-sm font-semibold text-white">
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 className="text-sm font-semibold text-slate-900">
               Hero Text, 9:16 Video &amp; Start Button
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Headline
               </label>
               <input
@@ -517,7 +529,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Subtext
               </label>
               <textarea
@@ -535,7 +547,7 @@ export function AdminView({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                   Start Button Label
                 </label>
                 <input
@@ -552,7 +564,7 @@ export function AdminView({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                   Social Proof Caption
                 </label>
                 <input
@@ -571,7 +583,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Start / Watch Tutorials Button URL (optional)
               </label>
               <input
@@ -589,7 +601,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Text Above What&apos;s Next (Italics)
               </label>
               <input
@@ -607,7 +619,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 What&apos;s Next Heading
               </label>
               <input
@@ -625,7 +637,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 What&apos;s Next Subtext
               </label>
               <input
@@ -643,7 +655,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 3 Step Cards (one per card)
               </label>
               <div className="mt-1.5 grid gap-2.5 sm:grid-cols-3">
@@ -667,14 +679,14 @@ export function AdminView({
                       }));
                     }}
                     placeholder={`Step ${stepIdx + 1}`}
-                    className="w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2.5 text-sm text-white placeholder:text-rose-200/35 focus:border-rose-400/70 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                   />
                 ))}
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Tutorial Screenshot Image URL (below button)
               </label>
               <input
@@ -694,7 +706,7 @@ export function AdminView({
               />
             </div>
 
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-rose-100/80">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
               <input
                 type="checkbox"
                 checked={draft.landing.showSocialProof}
@@ -704,7 +716,7 @@ export function AdminView({
                     landing: { ...prev.landing, showSocialProof: e.target.checked },
                   }))
                 }
-                className="h-4 w-4 rounded border-white/25 bg-black/50 accent-rose-400"
+                className="h-4 w-4 rounded border-slate-300 accent-slate-900"
               />
               Show avatars &amp; 5-star badge above the video
             </label>
@@ -726,13 +738,13 @@ export function AdminView({
       {/* Tab Content: What's Next & Links */}
       {activeTab === 'next' && (
         <div className="mt-6 space-y-6">
-          <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
-            <h2 className="text-sm font-semibold text-white">
-              What&apos;s Next Card Content
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Bottom Links Card Content
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Section Label (Eyebrow)
               </label>
               <input
@@ -750,7 +762,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Headline
               </label>
               <input
@@ -767,7 +779,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Description (supports bold, italic, links &amp; bullets)
               </label>
               <RichParagraphEditor
@@ -785,13 +797,15 @@ export function AdminView({
             </div>
           </div>
 
-          <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Action Button Links</h2>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Action Button Links
+              </h2>
               <button
                 type="button"
                 onClick={addRedirectButton}
-                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-white to-rose-200 px-3.5 py-1.5 text-xs font-bold text-neutral-950 transition hover:brightness-105"
+                className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Button
@@ -802,10 +816,10 @@ export function AdminView({
               {draft.finalScreen.redirectButtons.map((btn, index) => (
                 <div
                   key={btn.id}
-                  className="space-y-3 rounded-xl border border-white/10 bg-black/35 p-4"
+                  className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-rose-200/80">
+                    <span className="text-xs font-semibold text-slate-600">
                       Button {index + 1}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -825,7 +839,7 @@ export function AdminView({
                             },
                           }))
                         }
-                        className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-rose-100 hover:bg-white/10 disabled:opacity-35"
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
                         aria-label={`Move button ${index + 1} up`}
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
@@ -846,7 +860,7 @@ export function AdminView({
                             },
                           }))
                         }
-                        className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-rose-100 hover:bg-white/10 disabled:opacity-35"
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
                         aria-label={`Move button ${index + 1} down`}
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
@@ -854,7 +868,7 @@ export function AdminView({
                       <button
                         type="button"
                         onClick={() => removeRedirectButton(index)}
-                        className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20"
+                        className="rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
                         aria-label={`Remove button ${index + 1}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -864,7 +878,7 @@ export function AdminView({
 
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-rose-200/60">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Label
                       </label>
                       <input
@@ -873,12 +887,12 @@ export function AdminView({
                         onChange={(e) =>
                           updateRedirectButton(index, { label: e.target.value })
                         }
-                        className="mt-1 w-full rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-sm text-white focus:border-rose-400/70 focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-rose-200/60">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Destination URL
                       </label>
                       <input
@@ -887,14 +901,14 @@ export function AdminView({
                         onChange={(e) =>
                           updateRedirectButton(index, { url: e.target.value })
                         }
-                        className="mt-1 w-full rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-sm text-white focus:border-rose-400/70 focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-rose-200/60">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Style:
                       </span>
                       {(['primary', 'secondary', 'outline'] as RedirectVariant[]).map(
@@ -905,8 +919,8 @@ export function AdminView({
                             onClick={() => updateRedirectButton(index, { variant })}
                             className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
                               btn.variant === variant
-                                ? 'bg-gradient-to-b from-white to-rose-200 text-neutral-950'
-                                : 'border border-white/15 bg-white/5 text-rose-100/70 hover:bg-white/10'
+                                ? 'bg-slate-900 text-white'
+                                : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-100'
                             }`}
                           >
                             {variant}
@@ -915,14 +929,14 @@ export function AdminView({
                       )}
                     </div>
 
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-rose-100/80">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
                       <input
                         type="checkbox"
                         checked={btn.openInNewTab}
                         onChange={(e) =>
                           updateRedirectButton(index, { openInNewTab: e.target.checked })
                         }
-                        className="h-4 w-4 rounded border-white/25 bg-black/50 accent-rose-400"
+                        className="h-4 w-4 rounded border-slate-300 accent-slate-900"
                       />
                       Open in new tab
                     </label>
@@ -937,19 +951,19 @@ export function AdminView({
       {/* Tab Content: Sync & Passcode */}
       {activeTab === 'sync' && (
         <div className="mt-6 space-y-6">
-          <div className="space-y-4 rounded-2xl border border-white/15 bg-[#120407]/90 p-5 shadow-md">
-            <h2 className="text-sm font-semibold text-white">
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 className="text-sm font-semibold text-slate-900">
               Global Cloudflare KV Sync &amp; Security
             </h2>
-            <p className="text-xs leading-relaxed text-rose-100/65">
+            <p className="text-xs leading-relaxed text-slate-600">
               By default, <strong>Save Globally</strong> uses the built-in Cloudflare Worker endpoint (
-              <code className="rounded bg-white/10 px-1 py-0.5 text-rose-200">/api/funnel-config</code>
-              ) backed by the <code className="rounded bg-white/10 px-1 py-0.5 text-rose-200">FUNNEL_KV</code> namespace binding. Set{' '}
-              <code className="rounded bg-white/10 px-1 py-0.5 text-rose-200">ADMIN_PASSCODE</code> in Cloudflare Worker Variables/Secrets to override the passcode server-side.
+              <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-800">/api/funnel-config</code>
+              ) backed by the <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-800">FUNNEL_KV</code> namespace binding. Set{' '}
+              <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-800">ADMIN_PASSCODE</code> in Cloudflare Worker Variables/Secrets to override the passcode server-side.
             </p>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Custom Remote Config API URL (optional)
               </label>
               <input
@@ -967,7 +981,7 @@ export function AdminView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-rose-200/75">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 {globalSyncStatus === 'kv_ready'
                   ? 'Update Admin Passcode (leave blank to keep current)'
                   : 'Fallback Admin Passcode (used when ADMIN_PASSCODE / VITE_ADMIN_PASSCODE is unset)'}
@@ -990,11 +1004,11 @@ export function AdminView({
               />
             </div>
 
-            <div className="border-t border-white/10 pt-4">
+            <div className="border-t border-slate-100 pt-4">
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
+                className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset Local Edits to funnelConfig.ts Defaults

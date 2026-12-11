@@ -55,3 +55,17 @@ export interface VideoValidationResult {
   level: 'ok' | 'warning' | 'error';
   message?: string;
 }
+
+export interface AnalyticsTotals {
+  pageViews: number;
+  videoPlays: number;
+  videoCompletes: number;
+  ctaClicks: number;
+}
+
+export interface AnalyticsData {
+  totals: AnalyticsTotals;
+  buttonClicks: Record<string, { label: string; clicks: number }>;
+  daily: Record<string, AnalyticsTotals>;
+  updatedAt: string | null;
+}

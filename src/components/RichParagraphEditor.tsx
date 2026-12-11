@@ -91,15 +91,18 @@ export function RichParagraphEditor({
     });
   };
 
+  const toolBtnClass =
+    'inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-100';
+
   return (
-    <div className="rounded-xl border border-white/15 bg-black/40 p-2.5">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+    <div className="rounded-xl border border-slate-300 bg-slate-50/70 p-2.5">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
         <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             onClick={() => applyFormat('**', '**', 'bold text')}
             title="Bold (**text**)"
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-rose-100 transition hover:bg-white/10"
+            className={toolBtnClass}
           >
             <Bold className="h-3 w-3" />
             Bold
@@ -108,7 +111,7 @@ export function RichParagraphEditor({
             type="button"
             onClick={() => applyFormat('*', '*', 'italic text')}
             title="Italic (*text*)"
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-rose-100 transition hover:bg-white/10"
+            className={toolBtnClass}
           >
             <Italic className="h-3 w-3" />
             Italic
@@ -117,7 +120,7 @@ export function RichParagraphEditor({
             type="button"
             onClick={insertLink}
             title="Hyperlink ([label](https://...))"
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-rose-100 transition hover:bg-white/10"
+            className={toolBtnClass}
           >
             <Link2 className="h-3 w-3" />
             Link
@@ -126,7 +129,7 @@ export function RichParagraphEditor({
             type="button"
             onClick={() => applyFormat('- ', '', 'Bullet item', true)}
             title="Bullet list (- item)"
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-rose-100 transition hover:bg-white/10"
+            className={toolBtnClass}
           >
             <List className="h-3 w-3" />
             Bullets
@@ -135,7 +138,7 @@ export function RichParagraphEditor({
             type="button"
             onClick={() => applyFormat('1. ', '', 'Step item', true)}
             title="Numbered list (1. item)"
-            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-rose-100 transition hover:bg-white/10"
+            className={toolBtnClass}
           >
             <ListOrdered className="h-3 w-3" />
             List
@@ -148,8 +151,8 @@ export function RichParagraphEditor({
             onClick={() => setShowPreview((prev) => !prev)}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition ${
               showPreview
-                ? 'bg-rose-500/20 text-rose-200'
-                : 'text-rose-200/70 hover:bg-white/5 hover:text-white'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
             }`}
           >
             <Eye className="h-3 w-3" />
@@ -160,7 +163,7 @@ export function RichParagraphEditor({
             <button
               type="button"
               onClick={onRemove}
-              className="rounded-md border border-white/10 p-1 text-rose-200/50 transition hover:border-rose-400/40 hover:text-rose-300"
+              className="rounded-md border border-slate-200 bg-white p-1 text-slate-400 transition hover:border-rose-200 hover:text-rose-600"
               aria-label={`Remove paragraph ${index + 1}`}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -170,9 +173,10 @@ export function RichParagraphEditor({
       </div>
 
       {showPreview ? (
-        <div className="min-h-[82px] rounded-lg border border-white/10 bg-[#120407]/80 px-3.5 py-2.5">
+        <div className="min-h-[82px] rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
           <RichTextContent
             paragraphs={[value]}
+            theme="light"
             emptyMessage="Nothing to preview yet."
           />
         </div>
@@ -183,7 +187,7 @@ export function RichParagraphEditor({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={`Paragraph ${index + 1} — supports **bold**, *italic*, [links](https://...), and - bullet points`}
-          className="w-full rounded-lg border border-white/10 bg-black/45 px-3 py-2 text-sm text-white placeholder:text-rose-200/35 focus:border-rose-400/70 focus:outline-none"
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
         />
       )}
     </div>

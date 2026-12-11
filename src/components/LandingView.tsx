@@ -12,6 +12,7 @@ import type {
   LandingConfig,
   RedirectVariant,
 } from '../types/funnel';
+import { trackFunnelEvent } from '../utils/analytics';
 import { sanitizeExternalUrl } from '../utils/videoUrl';
 import { RichTextContent } from './RichTextContent';
 import { VideoPlayer } from './VideoPlayer';
@@ -125,6 +126,7 @@ export function LandingView({
           src={landing.videoUrl}
           title={landing.headline || 'Introduction Video'}
           isCompleted={hasFinishedVideo}
+          onFirstPlay={() => trackFunnelEvent('video_play')}
           onEnded={onVideoEnded}
         />
       </div>
@@ -208,7 +210,10 @@ export function LandingView({
                     href={buttonHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={scrollToWhatsNext}
+                    onClick={() => {
+                      trackFunnelEvent('cta_click');
+                      scrollToWhatsNext();
+                    }}
                     className={unlockedClasses}
                   >
                     <span>{buttonLabel}</span>
@@ -220,7 +225,10 @@ export function LandingView({
               return (
                 <button
                   type="button"
-                  onClick={handleStartNowClick}
+                  onClick={() => {
+                    trackFunnelEvent('cta_click');
+                    handleStartNowClick();
+                  }}
                   className={unlockedClasses}
                 >
                   <span>{buttonLabel}</span>
@@ -325,6 +333,12 @@ export function LandingView({
                   href={href}
                   target={button.openInNewTab ? '_blank' : undefined}
                   rel={button.openInNewTab ? 'noopener noreferrer' : undefined}
+                  onClick={() =>
+                    trackFunnelEvent('link_click', {
+                      buttonId: button.id,
+                      buttonLabel: button.label,
+                    })
+                  }
                   className={`flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold transition ${
                     VARIANT_CLASSES[button.variant] ?? VARIANT_CLASSES.outline
                   }`}

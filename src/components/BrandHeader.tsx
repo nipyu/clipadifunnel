@@ -3,13 +3,27 @@ import type { BrandConfig } from '../types/funnel';
 
 interface BrandHeaderProps {
   brand: BrandConfig;
+  variant?: 'dark' | 'light';
   rightSlot?: ReactNode;
   onLogoClick?: () => void;
 }
 
-export function BrandHeader({ brand, rightSlot, onLogoClick }: BrandHeaderProps) {
+export function BrandHeader({
+  brand,
+  variant = 'dark',
+  rightSlot,
+  onLogoClick,
+}: BrandHeaderProps) {
+  const isLight = variant === 'light';
+
   return (
-    <header className="relative z-10 border-b border-white/10 bg-black/25 backdrop-blur-md">
+    <header
+      className={
+        isLight
+          ? 'relative z-10 border-b border-slate-200 bg-white'
+          : 'relative z-10 border-b border-white/10 bg-black/25 backdrop-blur-md'
+      }
+    >
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
         <button
           type="button"
@@ -20,10 +34,20 @@ export function BrandHeader({ brand, rightSlot, onLogoClick }: BrandHeaderProps)
             <img
               src={brand.logoUrl}
               alt={`${brand.name} logo`}
-              className="h-10 w-10 rounded-full border border-rose-400/45 object-cover shadow-[0_0_18px_rgba(244,63,94,0.3)]"
+              className={`h-10 w-10 rounded-full object-cover ${
+                isLight
+                  ? 'border border-slate-200 shadow-xs'
+                  : 'border border-rose-400/45 shadow-[0_0_18px_rgba(244,63,94,0.3)]'
+              }`}
             />
           ) : (
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-400/40 bg-gradient-to-br from-rose-500 to-red-700 text-white shadow-[0_0_20px_rgba(244,63,94,0.35)] transition-transform group-hover:scale-[1.03]">
+            <span
+              className={`flex h-9 w-9 items-center justify-center rounded-xl text-white transition-transform group-hover:scale-[1.03] ${
+                isLight
+                  ? 'bg-slate-900 shadow-xs'
+                  : 'border border-rose-400/40 bg-gradient-to-br from-rose-500 to-red-700 shadow-[0_0_20px_rgba(244,63,94,0.35)]'
+              }`}
+            >
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -38,11 +62,21 @@ export function BrandHeader({ brand, rightSlot, onLogoClick }: BrandHeaderProps)
             </span>
           )}
           <div>
-            <div className="text-base font-bold tracking-tight text-white">
+            <div
+              className={`text-base font-bold tracking-tight ${
+                isLight ? 'text-slate-900' : 'text-white'
+              }`}
+            >
               {brand.name || 'Clipadi'}
             </div>
             {brand.tagline && (
-              <div className="text-xs font-medium text-rose-200/70">{brand.tagline}</div>
+              <div
+                className={`text-xs font-medium ${
+                  isLight ? 'text-slate-500' : 'text-rose-200/70'
+                }`}
+              >
+                {brand.tagline}
+              </div>
             )}
           </div>
         </button>

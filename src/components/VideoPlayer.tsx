@@ -14,6 +14,7 @@ interface VideoPlayerProps {
   title: string;
   isCompleted: boolean;
   onEnded: () => void;
+  onFirstPlay?: () => void;
   videoRef?: RefObject<HTMLVideoElement | null>;
 }
 
@@ -35,11 +36,13 @@ export function VideoPlayer({
   title,
   isCompleted,
   onEnded,
+  onFirstPlay,
   videoRef: externalVideoRef,
 }: VideoPlayerProps) {
   const internalVideoRef = useRef<HTMLVideoElement | null>(null);
   const activeVideoRef = externalVideoRef ?? internalVideoRef;
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const hasReportedPlayRef = useRef(false);
 
   const [hasLoadError, setHasLoadError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
@@ -69,6 +72,7 @@ export function VideoPlayer({
     setIsPlaying(false);
     setDuration(null);
     setCurrentTime(0);
+    hasReportedPlayRef.current = false;
     updateProgressBarDom(0, null);
   }, [src, retryCount]);
 
@@ -185,7 +189,13 @@ export function VideoPlayer({
                 setCurrentTime(e.currentTarget.currentTime);
                 updateProgressBarDom(e.currentTarget.currentTime, duration);
               }}
-              onPlay={() => setIsPlaying(true)}
+              onPlay={() => {
+                setIsPlaying(true);
+                if (!hasReportedPlayRef.current) {
+                  hasReportedPlayRef.current = true;
+                  onFirstPlay?.();
+                }
+              }}
               onPlaying={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
               onEnded={(e) => {
