@@ -63,9 +63,15 @@ export interface AnalyticsTotals {
   ctaClicks: number;
 }
 
+export type ButtonClickMap = Record<string, { label: string; clicks: number }>;
+
+export interface DailyAnalyticsEntry extends AnalyticsTotals {
+  buttonClicks?: ButtonClickMap;
+}
+
 export interface AnalyticsData {
   totals: AnalyticsTotals;
-  buttonClicks: Record<string, { label: string; clicks: number }>;
-  daily: Record<string, AnalyticsTotals>;
+  buttonClicks: ButtonClickMap;
+  daily: Record<string, DailyAnalyticsEntry>;
   updatedAt: string | null;
 }

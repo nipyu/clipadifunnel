@@ -30,10 +30,16 @@ interface AnalyticsTotals {
   ctaClicks: number;
 }
 
+type ButtonClickMap = Record<string, { label: string; clicks: number }>;
+
+interface DailyAnalyticsEntry extends AnalyticsTotals {
+  buttonClicks?: ButtonClickMap;
+}
+
 interface AnalyticsData {
   totals: AnalyticsTotals;
-  buttonClicks: Record<string, { label: string; clicks: number }>;
-  daily: Record<string, AnalyticsTotals>;
+  buttonClicks: ButtonClickMap;
+  daily: Record<string, DailyAnalyticsEntry>;
   updatedAt: string | null;
 }
 
@@ -47,7 +53,7 @@ type AnalyticsEventName =
 const KV_KEY = 'funnel_config_v1';
 const ANALYTICS_KV_KEY = 'funnel_analytics_v1';
 const FALLBACK_PASSCODE = 'clipadi-admin';
-const MAX_DAILY_ENTRIES = 30;
+const MAX_DAILY_ENTRIES = 180;
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -144,12 +150,12 @@ function incrementAnalyticsBucket(
 }
 
 function pruneDailyBuckets(
-  daily: Record<string, AnalyticsTotals>
-): Record<string, AnalyticsTotals> {
+  daily: Record<string, DailyAnalyticsEntry>
+): Record<string, DailyAnalyticsEntry> {
   const keys = Object.keys(daily).sort();
   if (keys.length <= MAX_DAILY_ENTRIES) return daily;
   const kept = keys.slice(keys.length - MAX_DAILY_ENTRIES);
-  const result: Record<string, AnalyticsTotals> = {};
+  const result: Record<string, DailyAnalyticsEntry> = {};
   for (const key of kept) {
     result[key] = daily[key];
   }
@@ -270,6 +276,20 @@ export default {
             label,
             clicks: (existing?.clicks ?? 0) + 1,
           };
+
+          const dayBucket: DailyAnalyticsEntry = data.daily[todayKey] ?? {
+            ...emptyTotals(),
+            buttonClicks: {},
+          };
+          const dayClicks = dayBucket.buttonClicks ?? {};
+          const existingDayBtn = dayClicks[id];
+          dayClicks[id] = {
+            label,
+            clicks: (existingDayBtn?.clicks ?? 0) + 1,
+          };
+          dayBucket.buttonClicks = dayClicks;
+          data.daily[todayKey] = dayBucket;
+          data.daily = pruneDailyBuckets(data.daily);
         } else {
           incrementAnalyticsBucket(data.totals, event);
           const dayBucket = data.daily[todayKey] ?? emptyTotals();
