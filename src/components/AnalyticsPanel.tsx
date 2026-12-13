@@ -372,8 +372,12 @@ export function AnalyticsPanel({ passcode, redirectButtons }: AnalyticsPanelProp
       {(!apiAvailable || !kvBound) && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
           {!apiAvailable
-            ? 'Running in local preview (localhost). Live analytics are collected automatically once deployed on Cloudflare.'
-            : 'FUNNEL_KV is not bound yet. Bind FUNNEL_KV in Cloudflare Dashboard to store live analytics.'}
+            ? typeof window !== 'undefined' &&
+              (window.location.hostname === 'localhost' ||
+                window.location.hostname === '127.0.0.1')
+              ? 'Running in local preview (localhost). Live analytics are collected automatically once deployed on Cloudflare.'
+              : 'The /api/analytics backend is not active on this deployment yet. Deploy the latest commit with Pages Functions / Worker and bind FUNNEL_KV.'
+            : 'FUNNEL_KV is not bound yet. Bind FUNNEL_KV (clipadifunnel-config) in Cloudflare Dashboard -> Settings -> Bindings to store live analytics.'}
         </div>
       )}
 
